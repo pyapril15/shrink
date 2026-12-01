@@ -1,6 +1,25 @@
-.venv/
+# JetBrains
+.idea/
+*.iml
+
+# Python
 __pycache__/
-*.db
-node_modules/
+*.py[cod]
+.venv/
+venv/
+
+# Build
+build/
 dist/
+*.egg-info/
+
+# Environment
 .env
+.env.*
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
