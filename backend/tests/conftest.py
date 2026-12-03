@@ -5,7 +5,10 @@ import uuid
 # Must be set BEFORE the app is imported: tests use a throwaway SQLite file,
 # no external Redis (the app must work without it), and no rate limits.
 _tmp = tempfile.mkdtemp()
-os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
+os.environ["APP_ENV"] = "development"
+os.environ["SQLITE_DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
+os.environ["DATABASE_URL"] = ""
+os.environ["SUPABASE_DATABASE_URL"] = ""
 os.environ["UPSTASH_REDIS_REST_URL"] = ""
 os.environ["UPSTASH_REDIS_REST_TOKEN"] = ""
 os.environ["RATE_LIMIT_ENABLED"] = "false"

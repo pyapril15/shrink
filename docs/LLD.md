@@ -176,6 +176,7 @@ See [API: WebSocket protocol](API.md#websocket-protocol). Flow: accept → first
 | Click for a deleted link | Skipped by the worker |
 
 ## Configuration
-Environment variables only, read in `core/config.py`: `APP_ENV`, `DATABASE_URL`, `READ_DATABASE_URL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`,
+Environment variables only, read in `core/config.py`: `APP_ENV`, `SQLITE_DATABASE_URL`, `SUPABASE_DATABASE_URL` / `DATABASE_URL`, `READ_DATABASE_URL`, `PRODUCTION_SECRET_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`,
 `SECRET_KEY`, `BASE_URL`, `FRONTEND_ORIGIN`, `GITHUB_CLIENT_ID/SECRET`, `RATE_LIMIT_ENABLED`, `TRUST_PROXY_HEADERS`, `LOG_LEVEL`, `LOG_JSON`.
-When `APP_ENV=production`, the app refuses to start with a weak `SECRET_KEY`.
+`APP_ENV=development` selects SQLite; `APP_ENV=production` selects PostgreSQL
+and refuses to start without a strong `PRODUCTION_SECRET_KEY`.

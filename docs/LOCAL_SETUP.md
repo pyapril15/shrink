@@ -1,26 +1,37 @@
-# Local SQLite and Docker setup
+# Development and production environment setup
 
-The application uses a local SQLite database and optionally Upstash Redis REST
-for caching, rate limits, and queued click processing. No cloud database or
-deployment service is required. When Upstash is not configured, the API writes
-clicks directly to SQLite and uses local fallback behavior.
+Set `APP_ENV` in the root `.env` to choose the database and application mode.
+`development` uses the Docker SQLite volume; `production` uses Supabase
+PostgreSQL. Compose passes the selected environment to the API, migration job,
+and worker. The frontend remains behind the same Nginx gateway in both modes.
+Upstash Redis REST is optional in development and production.
 
-## Full local stack in Docker
+## Docker Compose
 
-1. Copy the environment template and replace the development secret:
+1. Copy the root environment template:
 
    ```powershell
    Copy-Item .env.example .env
    ```
 
-   Generate a local secret if needed:
+   For development, keep `APP_ENV=development`; SQLite is selected
+   automatically. Before selecting production, configure `SUPABASE_DATABASE_URL`
+   with the real Supabase password, `PRODUCTION_SECRET_KEY`, `PRODUCTION_BASE_URL`,
+   and `PRODUCTION_FRONTEND_ORIGIN`. URL-encode reserved characters in the
+   database password. Never commit `.env` or paste credentials into chat.
+
+   Generate the production key locally:
 
    ```powershell
    python -c "import secrets; print(secrets.token_hex(32))"
    ```
 
-   Rotate the Upstash token previously pasted into chat. Put the new REST URL
-   and token in `.env` as `UPSTASH_REDIS_REST_URL` and
+   Then change only `APP_ENV` to `production` when you want to test the Docker
+   stack against Supabase. Set `APP_ENV` back to `development` to return to the
+   persistent local SQLite volume; no Compose or source changes are needed.
+
+   Rotate the Upstash token previously pasted into chat. Put the replacement
+   REST URL and token in `.env` as `UPSTASH_REDIS_REST_URL` and
    `UPSTASH_REDIS_REST_TOKEN`; never commit them. Set both or leave both blank.
 
    To enable the optional Gemini assistant, add a Gemini API key from
@@ -29,13 +40,14 @@ clicks directly to SQLite and uses local fallback behavior.
    message until the key is configured. Keep the key in `.env`; do not put it
    in frontend code or commit it.
 
-2. Build and start the app:
+2. Build and start or switch modes with:
 
    ```powershell
    docker compose up --build
    ```
 
-   Compose applies Alembic migrations before starting the API and worker.
+   Compose applies Alembic migrations to the selected database before starting
+   the API and worker.
    The frontend is at `http://localhost:8080`; API docs are at
    `http://localhost:8080/docs`.
 
@@ -45,14 +57,15 @@ clicks directly to SQLite and uses local fallback behavior.
    account names/IDs to this context. Requests use `store=false`; still avoid
    entering sensitive information.
 
-The SQLite file is `/data/shrink.db` in the containers. Docker persists it in
-`sqlite-data`, so recreating containers does not remove application data.
+In development, SQLite is `/data/shrink.db` in the containers. Docker persists
+it in `sqlite-data`, so recreating containers does not remove application
+data. In production, the same containers use the configured Supabase
+PostgreSQL database instead.
 
-This Compose setup is for local use and does not provide a public website URL.
-Publishing an image to Docker Hub only shares the container image; public
-access also requires an internet-accessible host, domain, HTTPS, and
-production-ready configuration. Deployment is intentionally outside this
-local-only setup.
+For a public Railway deployment, configure its service variables and domains
+using [the Railway deployment guide](RAILWAY_DEPLOYMENT.md). Publishing an
+image to Docker Hub only shares the container image; it does not host a public
+website.
 
 ## Run Python and frontend on the host
 

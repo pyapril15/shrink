@@ -45,7 +45,7 @@ Create a GitHub service named `Backend`:
 | `DATABASE_URL` | Supabase PostgreSQL URL with a rotated password; keep it secret |
 | `DATABASE_POOL_SIZE` | `5` |
 | `DATABASE_MAX_OVERFLOW` | `5` |
-| `SECRET_KEY` | A new random secret of at least 32 characters |
+| `PRODUCTION_SECRET_KEY` | A new random secret of at least 32 characters |
 | `BASE_URL` | `https://<backend-domain>` |
 | `FRONTEND_ORIGIN` | `https://<frontend-domain>` |
 | `UPSTASH_REDIS_REST_URL` | Upstash REST URL |
@@ -53,8 +53,12 @@ Create a GitHub service named `Backend`:
 | `UPSTASH_REDIS_TIMEOUT_SECONDS` | `3` |
 | `RATE_LIMIT_ENABLED` | `true` |
 
-The Dockerfile listens on Railway's injected `PORT`. The health check verifies
-database readiness; Redis being unavailable does not make the API unhealthy.
+Set `APP_ENV=production`; this selects PostgreSQL and enforces production
+secrets/HTTPS URLs. The app accepts Railway's `DATABASE_URL`, while Docker
+Compose can use the separate `SUPABASE_DATABASE_URL` setting so the same `.env`
+can retain both local and production database choices. The Dockerfile listens
+on Railway's injected `PORT`. The health check verifies database readiness;
+Redis being unavailable does not make the API unhealthy.
 
 Generate a secret locally, then paste its output directly into Railway's
 Variables tab (not into source control or chat):
@@ -71,7 +75,7 @@ Create another GitHub service named `Worker` from the same repository:
 2. Set **Start Command** to `python -m app.worker`.
 3. Do not generate a public domain or configure a health check.
 4. Set `APP_ENV=production` and reference the backend service's values for
-   `DATABASE_URL`, `SECRET_KEY`, `UPSTASH_REDIS_REST_URL`, and
+   `DATABASE_URL`, `PRODUCTION_SECRET_KEY`, `UPSTASH_REDIS_REST_URL`, and
    `UPSTASH_REDIS_REST_TOKEN` (Railway variable references such as
    `${{Backend.DATABASE_URL}}` avoid maintaining duplicate secrets).
 

@@ -40,7 +40,7 @@ Recorded: register, login, failed login, OAuth login, link create/delete, admin 
 Append-only by convention (no update/delete endpoints). For stricter guarantees, ship rows to write-once storage.
 
 ## Secrets
-- Read only from environment variables (`core/config.py`); production **fails to start** with a missing/weak `SECRET_KEY`.
+- Read only from environment variables (`core/config.py`); production **fails to start** with a missing/weak `PRODUCTION_SECRET_KEY`.
 - Locations: local `.env` files (git-ignored). Never put secrets in frontend variables or source control.
 - The Upstash token previously pasted in chat is exposed; revoke/rotate it before configuring `UPSTASH_REDIS_REST_TOKEN`.
 - The REST token is sent only in the backend's HTTPS Authorization header; it is not passed to the frontend or written to logs.

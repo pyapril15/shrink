@@ -53,24 +53,27 @@ flowchart LR
 ## Quick start (Docker)
 
 ```powershell
-Copy-Item .env.example .env     # Set SECRET_KEY
+Copy-Item .env.example .env
 # Set GEMINI_API_KEY in .env to enable the optional assistant.
 docker compose up --build
 ```
 
-Open http://localhost:8080. API docs are at http://localhost:8080/docs.
-SQLite runs locally in Docker and persists in the `sqlite-data` volume. Upstash
-is an optional external Redis REST service; set its URL and a rotated token in
-`.env` to enable caching and queued click processing. Leave both blank to use
-the SQLite fallback.
+`APP_ENV=development` uses SQLite at `http://localhost:8080`; API docs are at
+`http://localhost:8080/docs`. To run the Docker stack against Supabase, set
+`APP_ENV=production` in `.env` and replace the production database, secret, and
+public URL placeholders first. Rebuild/restart with the same Compose command;
+the API, migration job, worker, and frontend share the selected configuration.
+SQLite persists in the `sqlite-data` volume. Upstash is optional; configure its
+REST URL and token to enable caching and queued click processing.
 
 Public Docker Hub images are available for the [backend](https://hub.docker.com/r/ypapril15/shrink-backend)
 and [frontend](https://hub.docker.com/r/ypapril15/shrink-frontend). These images
 can be pulled by anyone, but Docker Hub does not host a running website or
 provide a public site URL; see [Docker Hub images](docs/DOCKER_HUB.md).
 
-Docker Compose remains the local development setup. For the production
-Railway/Supabase deployment, follow [Railway deployment](docs/RAILWAY_DEPLOYMENT.md).
+Docker Compose supports both development and production configuration through
+`APP_ENV`. For the public Railway/Supabase deployment, follow
+[Railway deployment](docs/RAILWAY_DEPLOYMENT.md).
 
 ## Local development
 

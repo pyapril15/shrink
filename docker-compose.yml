@@ -1,5 +1,5 @@
-# Full local stack using SQLite and Upstash Redis REST:
-#     Copy-Item .env.example .env      (set SECRET_KEY)
+# Full stack; APP_ENV in .env selects SQLite development or Supabase production:
+#     Copy-Item .env.example .env
 #     docker compose up --build
 # Open http://localhost:8080 (change with WEB_PORT in .env).
 
@@ -9,14 +9,23 @@ x-backend: &backend
   volumes: &backend-volumes
     - sqlite-data:/data
   environment: &backend-env
-    APP_ENV: development
-    DATABASE_URL: sqlite:////data/shrink.db
+    APP_ENV: ${APP_ENV:-development}
+    SQLITE_DATABASE_URL: sqlite:////data/shrink.db
+    DATABASE_URL: ${DATABASE_URL:-}
+    SUPABASE_DATABASE_URL: ${SUPABASE_DATABASE_URL:-}
+    SECRET_KEY: ${SECRET_KEY:-}
+    PRODUCTION_SECRET_KEY: ${PRODUCTION_SECRET_KEY:-}
+    DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:-5}
+    DATABASE_MAX_OVERFLOW: ${DATABASE_MAX_OVERFLOW:-5}
     UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL:-}
     UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN:-}
     UPSTASH_REDIS_TIMEOUT_SECONDS: ${UPSTASH_REDIS_TIMEOUT_SECONDS:-3}
-    SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
     BASE_URL: ${BASE_URL:-http://localhost:8080}
-    FRONTEND_ORIGIN: ${BASE_URL:-http://localhost:8080}
+    DEVELOPMENT_BASE_URL: ${DEVELOPMENT_BASE_URL:-}
+    PRODUCTION_BASE_URL: ${PRODUCTION_BASE_URL:-}
+    FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-}
+    DEVELOPMENT_FRONTEND_ORIGIN: ${DEVELOPMENT_FRONTEND_ORIGIN:-}
+    PRODUCTION_FRONTEND_ORIGIN: ${PRODUCTION_FRONTEND_ORIGIN:-}
     TRUST_PROXY_HEADERS: "true"          # the web gateway overwrites X-Forwarded-For
     RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}   # set false in .env while running the Postman collection
     LOG_JSON: "true"
@@ -54,8 +63,14 @@ services:
         condition: service_completed_successfully
 
   web:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
     image: shrink-web:local
+    environment:
+      API_ORIGIN: ${API_ORIGIN:-}
+      WS_API_ORIGIN: ${WS_API_ORIGIN:-}
     depends_on:
       - backend
     ports:

@@ -31,7 +31,7 @@ Let people turn long URLs into short ones, follow them quickly, and see how thei
 
 ## Constraints
 - Python backend managed with **uv**; React frontend; SQLite is used locally, Supabase PostgreSQL in production, and Upstash Redis REST is optional.
-- Docker Compose provides the local app, optional worker, and SQLite volume. Railway runs the production frontend, API, and worker services.
+- Docker Compose selects local SQLite or production Supabase PostgreSQL with `APP_ENV`, and runs migrations, API, frontend, and worker. Railway runs separate production frontend, API, and worker services.
 - Solo-developer scope: favour simple, explainable designs over fashionable ones.
 
 ## Assumptions
