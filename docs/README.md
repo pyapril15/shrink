@@ -8,6 +8,7 @@ Documentation for local development of Shrink with SQLite and Redis.
 |---|---|
 | [../README.md](../README.md) | Local development quick start |
 | [LOCAL_SETUP](LOCAL_SETUP.md) | Local SQLite, Redis, Docker, and migrations |
+| [DOCKER_HUB](DOCKER_HUB.md) | Published public images and pull commands |
 | [REQUIREMENTS](REQUIREMENTS.md) | Project requirements and constraints |
 
 ## Architecture & Data
@@ -31,6 +32,7 @@ Documentation for local development of Shrink with SQLite and Redis.
 | Task | Document |
 |---|---|
 | Start the local stack and run migrations | [LOCAL_SETUP](LOCAL_SETUP.md) |
+| Pull the published images | [DOCKER_HUB](DOCKER_HUB.md) |
 | Understand architecture | [HLD](HLD.md) → [LLD](LLD.md) |
 | Use the API | [API](API.md) |
 | Inspect the schema | [DATABASE](DATABASE.md) |

@@ -62,6 +62,11 @@ Open http://localhost:8080. API docs are at http://localhost:8080/docs. The
 SQLite database and Redis run locally in Docker; SQLite data persists in the
 `sqlite-data` Docker volume.
 
+Public Docker Hub images are available for the [backend](https://hub.docker.com/r/ypapril15/shrink-backend)
+and [frontend](https://hub.docker.com/r/ypapril15/shrink-frontend). These images
+can be pulled by anyone, but Docker Hub does not host a running website or
+provide a public site URL; see [Docker Hub images](docs/DOCKER_HUB.md).
+
 This Compose setup is for local use; it does not create a public website URL.
 Publishing a Docker image to a registry such as Docker Hub only shares the
 image. Public access requires running the app on an internet-accessible host
