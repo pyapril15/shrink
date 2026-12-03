@@ -8,9 +8,8 @@ import math
 import threading
 import time
 
-import redis
-
 from app.core import redis_client
+from app.core.redis_client import UpstashRedisError
 
 _lock = threading.Lock()
 _local: dict[str, tuple[int, float]] = {}  # key -> (count, window_end)
@@ -36,15 +35,13 @@ def _redis_hit(key: str, window: int) -> tuple[int, int] | None:
     if client is None:
         return None
     try:
-        pipe = client.pipeline()
-        pipe.incr(key)
-        pipe.ttl(key)
-        count, ttl = pipe.execute()
+        count = client.incr(key)
+        ttl = client.ttl(key)
         if ttl < 0:
             client.expire(key, window)
             ttl = window
         return count, ttl
-    except redis.RedisError as exc:
+    except UpstashRedisError as exc:
         redis_client.mark_down(exc)
         return None
 

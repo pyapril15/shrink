@@ -25,15 +25,15 @@ Path-based (`/api/v1`). Rules: adding optional fields or new endpoints is **not*
 | Direction | Message | Meaning |
 |---|---|---|
 | client → server | `{"token": "<JWT>"}` | first message, within 5 s (not in the URL: URLs are logged) |
-| server → client | `{"type":"ready"}` | authenticated and subscribed |
+| server → client | `{"type":"ready"}` | authenticated and ready |
 | server → client | `{"type":"click","url_id":1,"ts":"...","referrer":"...","device":"...","browser":"..."}` | one per click |
 | server → client | `{"type":"error","message":"..."}` | then the socket closes |
 
 Close codes: `4401` not authenticated, `4404` not your link, `1011` server problem. The browser reconnects every 5 s on network drops but not after 4401/4404.
-Live click events travel through Redis Pub/Sub so the connected API process can forward them to its WebSocket clients.
+The WebSocket polls persisted SQLite click rows every 500 ms. Clicks queued through Upstash appear after the worker writes them to SQLite; direct-fallback clicks appear as soon as the API records them.
 
 ## Event schema (click events)
-Published on Redis Stream `clicks:stream`; all fields are strings.
+Published on Upstash Redis Stream `clicks:stream`; all fields are strings.
 
 | Field | Example | Notes |
 |---|---|---|
@@ -51,7 +51,7 @@ See [ADR 0010](adr/0010-rest-over-graphql.md). Short version: a handful of fixed
 ## Service-to-service communication
 | From → to | Style | Why |
 |---|---|---|
-| API → worker | **Asynchronous**, via Redis Stream | The caller must not wait; the worker can be slow, down, or scaled separately |
-| Worker → API (live updates) | Pub/Sub | Fire-and-forget fan-out |
+| API → worker | **Asynchronous**, via Upstash Redis Stream | The caller must not wait; the worker can be slow or down |
+| API → WebSocket | SQLite polling | Upstash REST does not offer a Pub/Sub subscriber |
 | API → GitHub | Synchronous HTTPS with a 10 s timeout | Needs the answer to continue; failures are handled and shown to the user |
 | If services were split | gRPC or HTTP for queries that need an answer now; events for facts other services react to | Rule of thumb: *commands and questions → sync, facts → events* |

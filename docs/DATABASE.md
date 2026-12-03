@@ -3,9 +3,10 @@
 ## SQL and NoSQL
 | Data | Store | Why |
 |---|---|---|
-| Users, links, clicks, audit log | **SQLite** (SQL) | Local relational storage, constraints (unique usernames/codes), transactions, ad-hoc analytics queries |
-| Redirect cache, rate-limit counters | **Redis** (key-value, NoSQL) | Sub-millisecond reads, built-in expiry, atomic counters |
-| Click queue, live updates | **Redis** Streams / Pub/Sub | Ordered, acknowledged delivery / fire-and-forget fan-out |
+| Users, links, clicks, audit log | **SQLite locally; Supabase PostgreSQL in production** | Relational storage, constraints (unique usernames/codes), transactions, ad-hoc analytics queries |
+| Redirect cache, rate-limit counters | **Upstash Redis REST** (key-value, NoSQL) | Built-in expiry and atomic counters, accessed over HTTPS |
+| Click queue | **Upstash Redis Streams** | Ordered, acknowledged delivery |
+| Live updates | SQLite polling over WebSocket | Uses persisted clicks; no Redis Pub/Sub subscription required |
 
 *Would MongoDB or DynamoDB fit?* Links are a pure key-value lookup, so a key-value store is a legitimate choice for that one
 table at huge scale. Users/ownership/audit are relational, so we keep one relational source of truth and add the cache next to it.

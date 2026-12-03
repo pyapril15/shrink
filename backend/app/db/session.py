@@ -1,7 +1,12 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-from app.core.config import DATABASE_URL, READ_DATABASE_URL
+from app.core.config import (
+    DATABASE_MAX_OVERFLOW,
+    DATABASE_POOL_SIZE,
+    DATABASE_URL,
+    READ_DATABASE_URL,
+)
 
 
 def _make_engine(url: str):
@@ -10,8 +15,8 @@ def _make_engine(url: str):
     return create_engine(
         url,
         pool_pre_ping=True,  # test connections before use — survives DB restarts
-        pool_size=10,
-        max_overflow=10,
+        pool_size=DATABASE_POOL_SIZE,
+        max_overflow=DATABASE_MAX_OVERFLOW,
     )
 
 

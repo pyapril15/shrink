@@ -1,4 +1,4 @@
-"""Click worker — consumes the Redis Stream and writes click events to SQLite.
+"""Click worker — consumes the Upstash Redis Stream and writes events to SQLite.
 
 Run with:  python -m app.worker
 
@@ -16,11 +16,11 @@ import signal
 import socket
 import threading
 
-import redis
 from prometheus_client import start_http_server
 
 from app.core import config, metrics
 from app.core.logging import setup_logging
+from app.core.redis_client import UpstashRedisClient, UpstashRedisError, get_client
 from app.db.session import SessionLocal
 from app.infra import events
 from app.services import analytics
@@ -28,7 +28,7 @@ from app.services import analytics
 log = logging.getLogger("worker")
 
 
-def _next_batch(client: redis.Redis, consumer: str) -> list[tuple[str, dict]]:
+def _next_batch(client: UpstashRedisClient, consumer: str) -> list[tuple[str, dict[str, str]]]:
     # 1. Reclaim events another (crashed) worker left pending past the idle threshold.
     reply = client.xautoclaim(
         config.CLICK_STREAM, config.CLICK_GROUP, consumer,
@@ -39,24 +39,26 @@ def _next_batch(client: redis.Redis, consumer: str) -> list[tuple[str, dict]]:
     claimed = [(mid, fields) for mid, fields in reply[1] if fields]
     if claimed:
         return claimed
-    # 2. Block for new events.
+    # 2. Poll for new events. The REST API does not support blocking reads.
     response = client.xreadgroup(
         config.CLICK_GROUP, consumer,
         {config.CLICK_STREAM: ">"},
         count=config.WORKER_BATCH_SIZE,
-        block=config.WORKER_BLOCK_MS,
     )
     return response[0][1] if response else []
 
 
-def _dead_letter(client: redis.Redis, batch: list[tuple[str, dict]]) -> None:
+def _dead_letter(
+    client: UpstashRedisClient,
+    batch: list[tuple[str, dict[str, str]]],
+) -> None:
     """Move events that have failed too many times to the dead-letter stream."""
     for message_id, fields in batch:
-        info = client.xpending_range(
+        info = client.xpending(
             config.CLICK_STREAM, config.CLICK_GROUP,
-            min=message_id, max=message_id, count=1,
+            start=message_id, end=message_id, count=1,
         )
-        deliveries = info[0]["times_delivered"] if info else 1
+        deliveries = int(info[0][3]) if info else 1
         if deliveries >= config.WORKER_MAX_DELIVERIES:
             client.xadd(
                 config.CLICK_DEAD_STREAM,
@@ -70,7 +72,10 @@ def _dead_letter(client: redis.Redis, batch: list[tuple[str, dict]]) -> None:
             metrics.WORKER_EVENTS.labels("retry").inc()
 
 
-def _process(client: redis.Redis, batch: list[tuple[str, dict]]) -> None:
+def _process(
+    client: UpstashRedisClient,
+    batch: list[tuple[str, dict[str, str]]],
+) -> None:
     ids = [mid for mid, _ in batch]
     try:
         with SessionLocal() as db:
@@ -84,9 +89,6 @@ def _process(client: redis.Redis, batch: list[tuple[str, dict]]) -> None:
     metrics.WORKER_EVENTS.labels("processed").inc(len(inserted))
     metrics.WORKER_EVENTS.labels("duplicate").inc(len(batch) - len(inserted))
 
-    for item in inserted:
-        events.publish_live(item["url_id"], {"type": "click", **item})
-
     log.info("Stored %d events (%d duplicates/stale)", len(inserted), len(batch) - len(inserted))
 
 
@@ -98,22 +100,26 @@ def run() -> None:
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
 
-    client = redis.Redis.from_url(
-        config.REDIS_URL,
-        decode_responses=True,
-        socket_connect_timeout=2,
-        socket_timeout=config.WORKER_BLOCK_MS / 1000 + 5,
-    )
+    client = get_client()
+    if client is None:
+        log.warning("Upstash Redis is not configured; click events are written directly by the API")
+        return
     log.info("Worker %s started (stream=%s group=%s)", consumer, config.CLICK_STREAM, config.CLICK_GROUP)
 
+    group_ready = False
     while not stop.is_set():
         try:
-            events.ensure_group(client)
+            if not group_ready:
+                events.ensure_group(client)
+                group_ready = True
             batch = _next_batch(client, consumer)
             if batch:
                 _process(client, batch)
-        except redis.RedisError as exc:
-            log.warning("Redis error (%s), retrying in 2s", exc.__class__.__name__)
+            else:
+                stop.wait(config.WORKER_POLL_INTERVAL_SECONDS)
+        except UpstashRedisError as exc:
+            group_ready = False
+            log.warning("Upstash Redis error (%s), retrying in 2s", exc.__class__.__name__)
             stop.wait(2)
         except Exception:
             log.exception("Unexpected worker error")

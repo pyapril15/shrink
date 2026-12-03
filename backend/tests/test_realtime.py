@@ -21,11 +21,17 @@ def test_websocket_rejects_other_peoples_links(client, make_user, make_link):
     assert closed.value.code == 4404
 
 
-def test_websocket_reports_when_redis_is_down(client, make_user, make_link):
+def test_websocket_delivers_clicks_without_upstash(client, make_user, make_link):
     user = make_user()
-    code = make_link(user["headers"])["short_code"]
+    link = make_link(user["headers"])
+    code = link["short_code"]
     token = user["headers"]["Authorization"].split(" ")[1]
     with client.websocket_connect(f"/api/v1/ws/links/{code}") as ws:
         ws.send_json({"token": token})
+        assert ws.receive_json() == {"type": "ready"}
+        response = client.get(f"/{code}", follow_redirects=False)
+        assert response.status_code == 307
         message = ws.receive_json()
-    assert message["type"] == "error"   # no Redis in tests: the socket says so, politely
+    assert message["type"] == "click"
+    assert message["url_id"] > 0
+    assert "ts" in message

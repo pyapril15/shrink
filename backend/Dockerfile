@@ -21,4 +21,4 @@ USER appuser
 EXPOSE 8000
 # One image, three jobs (see docker-compose.yml):
 #   API (this default)    |   migrations: alembic upgrade head   |   worker: python -m app.worker
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

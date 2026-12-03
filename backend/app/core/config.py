@@ -8,20 +8,46 @@ def _bool(name: str, default: bool) -> bool:
     return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
 
 
+def _normalize_database_url(url: str) -> str:
+    if url.startswith("postgres://"):
+        return "postgresql+psycopg://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg://" + url[len("postgresql://"):]
+    return url
+
+
 # -- environment
 APP_ENV = os.getenv("APP_ENV", "development")
 IS_PRODUCTION = APP_ENV == "production"
 
 # -- database
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./shrink.db")
+DATABASE_URL = _normalize_database_url(
+    os.getenv("DATABASE_URL", "sqlite:///./shrink.db")
+)
 # Optional read replica for analytics queries. Falls back to the primary.
-READ_DATABASE_URL = os.getenv("READ_DATABASE_URL") or DATABASE_URL
+READ_DATABASE_URL = _normalize_database_url(
+    os.getenv("READ_DATABASE_URL") or DATABASE_URL
+)
+DATABASE_POOL_SIZE = int(os.getenv("DATABASE_POOL_SIZE", "5"))
+DATABASE_MAX_OVERFLOW = int(os.getenv("DATABASE_MAX_OVERFLOW", "5"))
+if DATABASE_POOL_SIZE < 1 or DATABASE_MAX_OVERFLOW < 0:
+    raise RuntimeError("Database pool size must be positive and overflow cannot be negative")
+if IS_PRODUCTION and not DATABASE_URL.startswith("postgresql+psycopg://"):
+    raise RuntimeError("DATABASE_URL must use PostgreSQL in production")
+if IS_PRODUCTION and not READ_DATABASE_URL.startswith("postgresql+psycopg://"):
+    raise RuntimeError("READ_DATABASE_URL must use PostgreSQL in production")
 
-# -- redis
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+# -- Upstash Redis REST
+UPSTASH_REDIS_REST_URL = os.getenv("UPSTASH_REDIS_REST_URL", "").strip().rstrip("/")
+UPSTASH_REDIS_REST_TOKEN = os.getenv("UPSTASH_REDIS_REST_TOKEN", "").strip()
+if bool(UPSTASH_REDIS_REST_URL) != bool(UPSTASH_REDIS_REST_TOKEN):
+    raise RuntimeError("Set both UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN")
+if UPSTASH_REDIS_REST_URL and not UPSTASH_REDIS_REST_URL.startswith("https://"):
+    raise RuntimeError("UPSTASH_REDIS_REST_URL must use HTTPS")
 CACHE_TTL_SECONDS = 3600
 NEGATIVE_TTL_SECONDS = 60  # cache "code doesn't exist" briefly to stop hammering
 REDIS_RETRY_AFTER_SECONDS = 10
+UPSTASH_REDIS_TIMEOUT_SECONDS = float(os.getenv("UPSTASH_REDIS_TIMEOUT_SECONDS", "3"))
 
 # -- security
 _DEV_SECRET = "dev-only-change-me"
@@ -59,13 +85,13 @@ REDIRECT_LIMIT = (300, 60)  # 300 redirects / min / IP
 # Only enable when a trusted reverse proxy overwrites X-Forwarded-For.
 TRUST_PROXY_HEADERS = _bool("TRUST_PROXY_HEADERS", False)
 
-# -- click event stream (Redis Streams)
+# -- click event stream (Upstash Redis Streams)
 CLICK_STREAM = "clicks:stream"
 CLICK_DEAD_STREAM = "clicks:dead"
 CLICK_GROUP = "click-workers"
 STREAM_MAXLEN = 100_000
 WORKER_BATCH_SIZE = 100
-WORKER_BLOCK_MS = 2000
+WORKER_POLL_INTERVAL_SECONDS = 1
 WORKER_RECLAIM_IDLE_MS = 60_000
 WORKER_MAX_DELIVERIES = 5
 WORKER_METRICS_PORT = int(os.getenv("WORKER_METRICS_PORT", "9101"))

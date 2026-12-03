@@ -1,8 +1,8 @@
 """Click recording and analytics queries.
 
 Write path:
-  redirect → record_click() → Redis stream → worker → insert_click_batch() → DB
-                                     ↓ Redis down
+  redirect → record_click() → Upstash stream → worker → insert_click_batch() → DB
+                                     ↓ Upstash unavailable
                               insert_click_batch() directly
 """
 import logging
@@ -41,7 +41,7 @@ def insert_click_batch(db: Session, batch: list[dict]) -> list[dict]:
     - Events for deleted links are silently dropped.
     - click_count is incremented atomically in SQL.
 
-    Returns the events that were actually inserted (the worker broadcasts these live).
+    Returns the events that were actually inserted.
     """
     valid = [e for e in batch if e.get("event_id") and str(e.get("url_id", "")).isdigit()]
     if not valid:
@@ -117,8 +117,8 @@ def record_click(
 ) -> None:
     """Called as a background task after the redirect response is sent.
 
-    Publishes to the Redis stream when possible; falls back to a direct DB write if Redis
-    is unavailable. Must never raise.
+    Publishes to the Upstash stream when possible; falls back to a direct DB write if
+    Upstash is unavailable. Must never raise.
     """
     event = {
         "event_id": str(uuid.uuid4()),
@@ -135,8 +135,6 @@ def record_click(
         metrics.CLICK_EVENTS.labels("direct").inc()
         with SessionLocal() as db:
             inserted = insert_click_batch(db, [event])
-        for item in inserted:
-            events.publish_live(item["url_id"], {"type": "click", **item})
     except Exception:
         log.exception("Failed to record click for url_id=%s", url_id)
 

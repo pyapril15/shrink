@@ -16,7 +16,7 @@
 | Clickjacking, MIME sniffing | `X-Frame-Options: DENY`, `nosniff` | gateway |
 | Login CSRF in OAuth | Random `state` stored in an httpOnly cookie and compared | `routers/oauth.py` |
 | Token leakage in logs | Token in URL **fragment** after OAuth, first WebSocket message instead of query string | `routers/oauth.py`, `realtime.py` |
-| Local data exposure | SQLite stays in a local file/volume; Redis is bound to localhost | `.gitignore`, `docker-compose.yml` |
+| Local data exposure | SQLite stays in a local file/volume; Upstash credentials are provided at runtime | `.gitignore`, `.env`, `docker-compose.yml` |
 | Spoofed client IP | `X-Forwarded-For` overwritten by the gateway, trusted only when `TRUST_PROXY_HEADERS=true` | `nginx.conf.template`, `limits.py` |
 | Container breakout impact | Non-root user in the backend image; slim images | `backend/Dockerfile` |
 | Leaked secrets | Local `.env` files are git-ignored; nothing secret in images | `.gitignore` |
@@ -42,6 +42,8 @@ Append-only by convention (no update/delete endpoints). For stricter guarantees,
 ## Secrets
 - Read only from environment variables (`core/config.py`); production **fails to start** with a missing/weak `SECRET_KEY`.
 - Locations: local `.env` files (git-ignored). Never put secrets in frontend variables or source control.
+- The Upstash token previously pasted in chat is exposed; revoke/rotate it before configuring `UPSTASH_REDIS_REST_TOKEN`.
+- The REST token is sent only in the backend's HTTPS Authorization header; it is not passed to the frontend or written to logs.
 - **Rotation:** changing `SECRET_KEY` invalidates all sessions (users log in again). Keep it local and regenerate it if it leaks.
 - Never log secrets; the audit `detail` field stores usernames at most, never passwords or tokens.
 - Do not store credentials in source control, logs, or frontend configuration.

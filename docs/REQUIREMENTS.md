@@ -23,15 +23,15 @@ Let people turn long URLs into short ones, follow them quickly, and see how thei
 ## Non-functional requirements
 | ID | Requirement | How it is met |
 |---|---|---|
-| N1 | Redirects are fast | Redis cache, work done after the response |
-| N2 | Survives local component failure | Works without Redis; queued events survive worker downtime; health checks |
+| N1 | Redirects are fast | Optional Upstash cache, work done after the response |
+| N2 | Survives local component failure | Works without Upstash; queued events survive worker downtime; health checks |
 | N3 | Secure by default | Argon2, short-lived JWT, rate limits, URL validation, RBAC |
 | N4 | Observable locally | Request-id logs, Prometheus metrics, health endpoints |
 | N5 | Maintainable | Layered code, migrations, automated tests, ADRs |
 
 ## Constraints
-- Python backend managed with **uv**; React frontend; SQLite and Redis run locally.
-- Docker Compose provides the local app, worker, SQLite volume, and Redis service.
+- Python backend managed with **uv**; React frontend; SQLite is used locally, Supabase PostgreSQL in production, and Upstash Redis REST is optional.
+- Docker Compose provides the local app, optional worker, and SQLite volume. Railway runs the production frontend, API, and worker services.
 - Solo-developer scope: favour simple, explainable designs over fashionable ones.
 
 ## Assumptions

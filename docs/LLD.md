@@ -11,7 +11,7 @@ app/
     schemas.py       request/response models = the API contract
   services/          business logic. Plain functions, no HTTP knowledge, never commit
     links.py users.py audit.py analytics.py shortcode.py validators.py useragent.py
-  infra/             talks to Redis: cache.py, ratelimit.py, events.py
+  infra/             talks to Upstash REST: cache.py, ratelimit.py, events.py
   db/                session.py (engines, sessions), models.py (tables)
   core/              config, security (hashing, JWT), logging, metrics, redis_client
   worker/            the click consumer process
@@ -57,7 +57,7 @@ classDiagram
   class links_service { +create_short_url() +delete_link() +set_active() }
   class analytics_service { +record_click() +insert_click_batch() +get_analytics() }
   class cache { +lookup() +store() +forget() }
-  class events { +publish_click() +publish_live() }
+  class events { +publish_click() }
   links_service ..> Url
   analytics_service ..> Click
   analytics_service ..> events
@@ -89,10 +89,9 @@ Protected routes need `Authorization: Bearer <jwt>`. Full details and error shap
 sequenceDiagram
   participant V as Visitor
   participant A as API
-  participant R as Redis
+  participant R as Upstash REST
   participant D as SQLite
   participant W as Worker
-  participant B as Open browser tab
   V->>A: GET /4c92
   A->>R: GET url:4c92
   alt cache hit
@@ -105,15 +104,14 @@ sequenceDiagram
   A-->>V: 307 Location: original URL
   Note over A: response already sent
   A->>R: XADD clicks:stream (event_id, url_id, referrer, user agent, request id)
-  W->>R: XREADGROUP
+  W->>R: XREADGROUP (poll)
   R-->>W: batch of events
   W->>D: insert new clicks, click_count += n (one transaction)
   W->>R: XACK
-  W->>R: PUBLISH live:id
-  R-->>A: message
-  A-->>B: WebSocket {"type":"click"}
+  A->>D: poll for persisted clicks
+  A-->>V: WebSocket {"type":"click"}
 ```
-**If Redis is down:** the API skips the `XADD` and inserts the click directly (same function, same idempotency rules).
+**If Upstash is unavailable:** the API skips the `XADD` and inserts the click directly (same function, same idempotency rules).
 **If the worker crashes mid-batch:** unacknowledged events are re-claimed after 60 s by any worker; after 5 failed attempts an event moves to `clicks:dead`.
 
 ## Login (password)
@@ -155,7 +153,7 @@ sequenceDiagram
 ```
 
 ## WebSocket live feed
-See [API: WebSocket protocol](API.md#websocket-protocol). Flow: accept → first message `{token}` within 5 s → verify owner → subscribe to Redis `live:<url_id>` → forward messages → clean up on disconnect.
+See [API: WebSocket protocol](API.md#websocket-protocol). Flow: accept → first message `{token}` within 5 s → verify owner → poll SQLite for new click rows → forward messages → clean up on disconnect.
 
 ## Error handling
 | Situation | Behaviour |
@@ -170,7 +168,7 @@ See [API: WebSocket protocol](API.md#websocket-protocol). Flow: accept → first
 ## Failure behaviour
 | Failure | Behaviour |
 |---|---|
-| Redis down | Cache = miss, limits counted in-process, clicks written directly, live updates off. Retried after 10 s (circuit breaker) |
+| Upstash unavailable | Cache = miss, limits counted in-process, clicks written directly. Retried after 10 s (circuit breaker) |
 | Worker down | Events wait in the stream (up to 100k); alert `WorkerDown` / `ClickBacklogGrowing` |
 | Database down | `/readyz` 503, cached redirects keep working, `/livez` stays 200 |
 | Stale cache after delete/disable | Prevented by `cache.forget` in the same request |
@@ -178,6 +176,6 @@ See [API: WebSocket protocol](API.md#websocket-protocol). Flow: accept → first
 | Click for a deleted link | Skipped by the worker |
 
 ## Configuration
-Environment variables only, read in `core/config.py`: `APP_ENV`, `DATABASE_URL`, `READ_DATABASE_URL`, `REDIS_URL`,
+Environment variables only, read in `core/config.py`: `APP_ENV`, `DATABASE_URL`, `READ_DATABASE_URL`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`,
 `SECRET_KEY`, `BASE_URL`, `FRONTEND_ORIGIN`, `GITHUB_CLIENT_ID/SECRET`, `RATE_LIMIT_ENABLED`, `TRUST_PROXY_HEADERS`, `LOG_LEVEL`, `LOG_JSON`.
 When `APP_ENV=production`, the app refuses to start with a weak `SECRET_KEY`.

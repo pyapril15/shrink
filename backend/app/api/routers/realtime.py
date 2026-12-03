@@ -8,26 +8,24 @@ Protocol:
 
 Close codes: 4401 not authenticated, 4404 not your link, 1011 server error.
 
-Events arrive from the worker via Redis Pub/Sub "live:<url_id>". This means any
-API replica can hold the socket — it doesn't have to be the one that processed the click.
+The WebSocket polls persisted SQLite clicks because Upstash REST has no Pub/Sub
+subscriber. Clicks queued through Upstash appear after the worker persists them.
 """
 import asyncio
-import logging
 
-import redis.asyncio as aioredis
 from fastapi import APIRouter, WebSocket
+from sqlalchemy import func, select
 from starlette.concurrency import run_in_threadpool
 
-from app.core import config
 from app.core.security import decode_access_token
-from app.db.models import User
+from app.db.models import Click, User
 from app.db.session import SessionLocal
 from app.services import links
 
-log = logging.getLogger("realtime")
 router = APIRouter(prefix="/api/v1/ws", tags=["realtime"])
 
 _AUTH_TIMEOUT = 5  # seconds to send the first message before we close the socket
+_POLL_INTERVAL = 0.5
 
 
 def _authorize(code: str, user_id: int | None) -> tuple[str, int | None]:
@@ -40,6 +38,33 @@ def _authorize(code: str, user_id: int | None) -> tuple[str, int | None]:
         if url is None or url.user_id != user.id:
             return "forbidden", None
         return "ok", url.id
+
+
+def _latest_click_id(url_id: int) -> int:
+    with SessionLocal() as db:
+        return db.scalar(select(func.max(Click.id)).where(Click.url_id == url_id)) or 0
+
+
+def _clicks_after(url_id: int, last_id: int) -> list[dict]:
+    with SessionLocal() as db:
+        rows = db.scalars(
+            select(Click)
+            .where(Click.url_id == url_id, Click.id > last_id)
+            .order_by(Click.id)
+            .limit(100)
+        ).all()
+        return [
+            {
+                "id": click.id,
+                "type": "click",
+                "url_id": click.url_id,
+                "ts": click.clicked_at.isoformat(),
+                "referrer": click.referrer,
+                "device": click.device,
+                "browser": click.browser,
+            }
+            for click in rows
+        ]
 
 
 @router.websocket("/links/{code}")
@@ -58,36 +83,20 @@ async def live_clicks(ws: WebSocket, code: str):
         await ws.close(code=4401 if status == "unauthenticated" else 4404)
         return
 
-    client = aioredis.from_url(config.REDIS_URL, decode_responses=True, socket_connect_timeout=1)
-    pubsub = client.pubsub()
-    try:
-        await pubsub.subscribe(f"live:{url_id}")
-    except Exception:
-        await ws.send_json({"type": "error", "message": "Live updates temporarily unavailable"})
-        await ws.close(code=1011)
-        await client.aclose()
-        return
-
+    last_id = await run_in_threadpool(_latest_click_id, url_id)
     await ws.send_json({"type": "ready"})
 
-    async def forward():
-        async for message in pubsub.listen():
-            if message["type"] == "message":
-                await ws.send_text(message["data"])
+    while True:
+        try:
+            message = await asyncio.wait_for(ws.receive(), timeout=_POLL_INTERVAL)
+        except asyncio.TimeoutError:
+            message = None
 
-    async def watch_disconnect():
-        while True:
-            if (await ws.receive())["type"] == "websocket.disconnect":
-                return
+        if message and message["type"] == "websocket.disconnect":
+            return
 
-    tasks = [asyncio.create_task(forward()), asyncio.create_task(watch_disconnect())]
-    try:
-        done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-        for t in pending:
-            t.cancel()
-        for t in done:
-            t.exception()
-    finally:
-        await pubsub.unsubscribe()
-        await pubsub.aclose()
-        await client.aclose()
+        clicks = await run_in_threadpool(_clicks_after, url_id, last_id)
+        for click in clicks:
+            last_id = click["id"]
+            click.pop("id")
+            await ws.send_json(click)

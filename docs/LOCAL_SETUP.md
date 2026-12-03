@@ -1,8 +1,9 @@
 # Local SQLite and Docker setup
 
-The local application uses SQLite and Redis only. No Supabase account, cloud
-database, or deployment service is required. In Docker, SQLite is stored in the
-named `sqlite-data` volume shared by the migration, API, and worker containers.
+The application uses a local SQLite database and optionally Upstash Redis REST
+for caching, rate limits, and queued click processing. No cloud database or
+deployment service is required. When Upstash is not configured, the API writes
+clicks directly to SQLite and uses local fallback behavior.
 
 ## Full local stack in Docker
 
@@ -17,6 +18,10 @@ named `sqlite-data` volume shared by the migration, API, and worker containers.
    ```powershell
    python -c "import secrets; print(secrets.token_hex(32))"
    ```
+
+   Rotate the Upstash token previously pasted into chat. Put the new REST URL
+   and token in `.env` as `UPSTASH_REDIS_REST_URL` and
+   `UPSTASH_REDIS_REST_TOKEN`; never commit them. Set both or leave both blank.
 
    To enable the optional Gemini assistant, add a Gemini API key from
    [Google AI Studio](https://aistudio.google.com/apikey) to `GEMINI_API_KEY`
@@ -40,10 +45,6 @@ named `sqlite-data` volume shared by the migration, API, and worker containers.
    account names/IDs to this context. Requests use `store=false`; still avoid
    entering sensitive information.
 
-   Redis is exposed on `127.0.0.1:6380` for host-based development. If that
-   port is already in use, set `REDIS_PORT` to another free port in the root
-   `.env`; the containers continue using Redis on its internal port.
-
 The SQLite file is `/data/shrink.db` in the containers. Docker persists it in
 `sqlite-data`, so recreating containers does not remove application data.
 
@@ -55,27 +56,16 @@ local-only setup.
 
 ## Run Python and frontend on the host
 
-1. Create the root `.env` for Compose's Redis service:
-
-   ```powershell
-   Copy-Item .env.example .env
-   # Add GEMINI_API_KEY to backend/.env to enable Gemini for host-run Python.
-   ```
-
-2. Start local Redis:
-
-   ```powershell
-   docker compose up -d redis
-   ```
-
-   If you change `REDIS_PORT`, set `REDIS_URL` in `backend/.env` to
-   `redis://localhost:<REDIS_PORT>/0` to match.
-
-3. In a backend terminal:
+1. Copy the backend environment template:
 
    ```powershell
    Set-Location backend
    Copy-Item .env.example .env
+   ```
+
+2. From the backend directory, run the API and migrations:
+
+   ```powershell
    uv sync
    uv run --env-file .env alembic upgrade head
    uv run --env-file .env alembic current
@@ -84,14 +74,14 @@ local-only setup.
 
    SQLite defaults to `backend/shrink.db` when running from this directory.
 
-4. In a second backend terminal, start the click worker:
+3. If both Upstash variables are configured, start the click worker in a
+   second terminal from the backend directory:
 
    ```powershell
-   Set-Location backend
    uv run --env-file .env python -m app.worker
    ```
 
-5. In another terminal, start the frontend:
+4. In another terminal, start the frontend:
 
    ```powershell
    Set-Location frontend
@@ -102,7 +92,8 @@ local-only setup.
    Open `http://localhost:5173`; the API is at `http://localhost:8000/docs`.
 
 The API and worker must run from the same backend directory so they use the
-same SQLite file. The worker persists click events from the local Redis stream.
+same SQLite file. The worker polls the Upstash stream; it is unnecessary when
+Upstash is not configured.
 
 ## Tests and admin commands
 

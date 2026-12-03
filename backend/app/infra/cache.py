@@ -6,9 +6,8 @@ and returns the same value as a cache miss, so the caller falls back to the DB.
 """
 import json
 
-import redis
-
 from app.core import config, redis_client
+from app.core.redis_client import UpstashRedisError
 
 NOT_FOUND = "not_found"  # sentinel: we know this code doesn't exist
 _MISSING_MARKER = "__missing__"
@@ -25,7 +24,7 @@ def lookup(code: str):
         return None
     try:
         raw = client.get(_key(code))
-    except redis.RedisError as exc:
+    except UpstashRedisError as exc:
         redis_client.mark_down(exc)
         return None
     if raw is None:
@@ -41,7 +40,7 @@ def store(code: str, entry: dict) -> None:
         return
     try:
         client.set(_key(code), json.dumps(entry), ex=config.CACHE_TTL_SECONDS)
-    except redis.RedisError as exc:
+    except UpstashRedisError as exc:
         redis_client.mark_down(exc)
 
 
@@ -52,7 +51,7 @@ def store_missing(code: str) -> None:
         return
     try:
         client.set(_key(code), _MISSING_MARKER, ex=config.NEGATIVE_TTL_SECONDS)
-    except redis.RedisError as exc:
+    except UpstashRedisError as exc:
         redis_client.mark_down(exc)
 
 
@@ -63,5 +62,5 @@ def forget(code: str) -> None:
         return
     try:
         client.delete(_key(code))
-    except redis.RedisError as exc:
+    except UpstashRedisError as exc:
         redis_client.mark_down(exc)

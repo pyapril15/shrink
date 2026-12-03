@@ -1,7 +1,7 @@
 [project]
 name = "shrink-backend"
 version = "6.0.0"
-description = "URL shortener API: FastAPI, SQLite, Redis"
+description = "URL shortener API: FastAPI, SQLite/PostgreSQL, Upstash Redis REST"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
@@ -10,11 +10,11 @@ dependencies = [
     "pydantic>=2.9",
     "pyjwt>=2.9",
     "pwdlib[argon2]>=0.2.1",
-    "redis>=5.0.8",
     "alembic>=1.13.3",
     "prometheus-client>=0.21",
     "httpx>=0.27",
     "google-genai>=2.3.0",
+    "psycopg[binary]>=3.2",
 ]
 
 [dependency-groups]
