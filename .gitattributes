@@ -1,0 +1,12 @@
+# Normalize line endings: store as LF, check out as LF everywhere.
+# This keeps shell scripts, Dockerfiles and Python files consistent
+# on both Windows dev machines and Linux servers.
+* text=auto eol=lf
+
+# Binary files — never touch line endings
+*.png binary
+*.jpg binary
+*.ico binary
+*.gz  binary
+*.zip binary
+*.pyd binary

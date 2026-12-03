@@ -1,10 +1,30 @@
 [project]
-name = "backend"
-version = "0.1.0"
-requires-python = ">=3.14"
+name = "shrink-backend"
+version = "6.0.0"
+description = "URL shortener API: FastAPI, PostgreSQL, Redis"
+requires-python = ">=3.12"
 dependencies = [
-    "fastapi>=0.165.0",
-    "pydantic>=2.14.4",
-    "sqlalchemy>=2.1.9",
-    "uvicorn[standard]>=0.55.0",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.0.35",
+    "pydantic>=2.9",
+    "pyjwt>=2.9",
+    "pwdlib[argon2]>=0.2.1",
+    "redis>=5.0.8",
+    "alembic>=1.13.3",
+    "psycopg[binary]>=3.2.3",
+    "prometheus-client>=0.21",
+    "httpx>=0.27",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+]
+
+[tool.uv]
+package = false   # an application, not a library: no build step needed
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

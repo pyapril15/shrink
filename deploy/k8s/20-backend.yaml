@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shrink-backend
+  namespace: shrink
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: shrink-backend}
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}   # zero-downtime deploys
+  template:
+    metadata:
+      labels: {app: shrink-backend}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/OWNER/REPO/backend:latest
+          ports: [{containerPort: 8000}]
+          envFrom:
+            - configMapRef: {name: shrink-config}
+            - secretRef: {name: shrink-secrets}
+          # Liveness = "restart me if I'm stuck". Readiness = "send me traffic only when
+          # the database works". Different endpoints on purpose (see docs/OBSERVABILITY.md).
+          livenessProbe:
+            httpGet: {path: /livez, port: 8000}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8000}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend            # nginx in the web pod resolves this name
+  namespace: shrink
+spec:
+  selector: {app: shrink-backend}
+  ports: [{port: 8000, targetPort: 8000}]
+---
+# Horizontal scaling: add pods when CPU is busy, remove them when it's quiet
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: shrink-backend
+  namespace: shrink
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: shrink-backend}
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 70}

@@ -1,28 +1,13 @@
-# JetBrains
-.idea/
-*.iml
-
-# Python
-__pycache__/
-*.py[cod]
 .venv/
 venv/
-
-# Build
-build/
+__pycache__/
+*.pyc
+*.db
+node_modules/
 dist/
-*.egg-info/
-
-# Environment
 .env
-.env.*
-
-# Logs
-*.log
-
-# OS
+.env.local
+.pytest_cache/
+.mypy_cache/
+backups/
 .DS_Store
-Thumbs.db
-
-# Database
-shortener.db

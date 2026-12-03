@@ -1,0 +1,52 @@
+# Alert rules. Prometheus evaluates them and shows firing alerts at :9090/alerts.
+# To get notified (email/Slack/PagerDuty) add Alertmanager: see docs/OBSERVABILITY.md.
+groups:
+  - name: shrink
+    rules:
+      - alert: ApiInstanceDown
+        expr: up{job="backend"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "An API instance has been unreachable for 1 minute"
+
+      - alert: WorkerDown
+        expr: up{job="worker"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "The click worker is down: events are piling up in the queue"
+
+      - alert: HighErrorRate
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.05
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "More than 5% of requests are failing with a server error"
+
+      - alert: SlowRedirects
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route="/{code}"}[5m]))) > 0.25
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "95% of redirects take longer than 250 ms"
+
+      - alert: ClickBacklogGrowing
+        expr: max(click_stream_length) > 5000
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 5000 click events are waiting: the worker is behind or stuck"
+
+      - alert: ClicksDeadLettered
+        expr: increase(worker_events_total{outcome="dead_lettered"}[15m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "Click events failed repeatedly and were moved to the dead-letter stream"
+
+      - alert: LowCacheHitRate
+        expr: sum(rate(redirects_total{result="cache_hit"}[15m])) / sum(rate(redirects_total{result=~"cache_hit|cache_miss"}[15m])) < 0.5
+        for: 15m
+        labels: {severity: info}
+        annotations:
+          summary: "Under half of redirects are served from the cache (is Redis down?)"
