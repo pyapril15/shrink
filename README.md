@@ -1,8 +1,10 @@
 # Shrink — URL Shortener
 
-Production-ready URL shortener demonstrating scalable system design. React + FastAPI + PostgreSQL + Redis.
-Includes authentication (JWT and GitHub OAuth), RBAC, click analytics, real-time WebSockets, event-driven
-architecture, rate limiting, observability, CI/CD, and deployment automation.
+Production-ready URL shortener with React + FastAPI + PostgreSQL + Redis. Deployed on AWS.
+
+**Live Demo:** [Your AWS URL here]
+
+Features: JWT auth, GitHub OAuth, RBAC, analytics, real-time WebSocket, rate limiting, full observability.
 
 ```mermaid
 flowchart LR
@@ -91,23 +93,21 @@ Open http://localhost:5173. Backend at http://localhost:8000/docs.
 
 ## Documentation
 
-All documentation lives in the [`docs/`](docs/) folder. See [docs/README.md](docs/README.md) for a complete index.
+All documentation lives in [`docs/`](docs/).
 
-**Quick links:**
-
-| Document | Purpose |
+| Document | Contents |
 |---|---|
-| [Quick Start Guide](docs/README.md) | Complete documentation index organized by role |
-| [Free Hosting Options](docs/FREE_HOSTING.md) | Compare Oracle, GCP, AWS, and other free VPS options |
-| [Oracle Deployment](docs/ORACLE_SETUP.md) | Detailed Oracle Cloud Free Tier walkthrough |
-| [CI/CD Setup](docs/CI_CD.md) | Automated GitHub Actions → VPS deployment |
-| [API Reference](docs/API.md) | REST endpoints, WebSocket protocol |
-| [Architecture](docs/HLD.md) · [Design](docs/LLD.md) | System design and implementation |
-| [Operations](docs/RUNBOOK.md) | Backup, restore, troubleshooting |
+| [HLD](docs/HLD.md) | Architecture, components, scaling |
+| [LLD](docs/LLD.md) | Modules, classes, sequence diagrams |
+| [DATABASE](docs/DATABASE.md) | Schema, indexes, migrations |
+| [API](docs/API.md) | REST endpoints, WebSocket protocol |
+| [SECURITY](docs/SECURITY.md) | Auth, RBAC, threat model |
+| [OBSERVABILITY](docs/OBSERVABILITY.md) | Logs, metrics, health checks |
+| [DEPLOYMENT](docs/DEPLOYMENT.md) | CI/CD, Docker Compose, Kubernetes |
+| [RUNBOOK](docs/RUNBOOK.md) | Backup, restore, incident response |
+| [CI_CD](docs/CI_CD.md) | GitHub Actions pipeline setup |
 
-**For new developers:** Start with [docs/README.md](docs/README.md) → [docs/HLD.md](docs/HLD.md) → code.
-
-**For deployment:** [docs/FREE_HOSTING.md](docs/FREE_HOSTING.md) → choose platform → [docs/CI_CD.md](docs/CI_CD.md)
+**Deploying to AWS?** See [AWS_SETUP.md](AWS_SETUP.md) for the complete step-by-step guide.
 
 ## Tests
 
@@ -128,9 +128,8 @@ uv run python -m app.cli demote <username>
 
 ## Production deployment
 
-GitHub Actions builds multi-arch Docker images (amd64 + arm64) on every push to main. Deploy to any
-Linux VPS — Oracle Cloud, Google Cloud, AWS, Hetzner, or any Ubuntu server. See [FREE_HOSTING](docs/FREE_HOSTING.md)
-for a comparison of free options and [CI_CD](docs/CI_CD.md) for automated deployment setup.
+GitHub Actions builds multi-arch Docker images on every push to main and deploys to AWS EC2 automatically.
+See [AWS_SETUP.md](AWS_SETUP.md) for initial setup and [docs/CI_CD.md](docs/CI_CD.md) for CI/CD configuration.
 
 ## Stack
 

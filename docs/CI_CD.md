@@ -1,6 +1,6 @@
-# CI/CD Pipeline — GitHub Actions to Any VPS
+# CI/CD Pipeline — GitHub Actions to AWS EC2
 
-Automated testing, building, and deployment to your VPS (Oracle Cloud, Google Cloud, AWS, Hetzner, or any Linux server).
+Automated testing, building, and deployment to AWS EC2.
 
 ## Pipeline overview
 
@@ -11,12 +11,12 @@ graph LR
   C --> D[Build frontend]
   D --> E[Build Docker images<br/>amd64 + arm64]
   E --> F[Push to GHCR]
-  F --> G[SSH to Oracle VM]
+  F --> G[SSH to AWS EC2]
   G --> H[Pull & deploy]
   H --> I[Health check]
 ```
 
-**Duration:** 4–6 minutes from push to live.
+**Duration:** 4–6 minutes from push to live on AWS.
 
 ## What runs automatically
 
@@ -37,22 +37,24 @@ After all tests pass on **main branch only**:
 
 ## Setup: Enable automated deployment
 
-By default, the pipeline **stops after publishing images**. To enable deployment to your VPS:
+By default, the pipeline **stops after publishing images**. To enable deployment to AWS EC2:
 
-### 1. Prepare your server
+### 1. Prepare your AWS server
 
-Choose a hosting platform from [FREE_HOSTING.md](FREE_HOSTING.md):
-- **Oracle Cloud:** Follow [ORACLE_SETUP.md](ORACLE_SETUP.md)
-- **Google Cloud, AWS, Hetzner, or any VPS:** Follow the setup steps in [FREE_HOSTING.md](FREE_HOSTING.md)
+Follow [../AWS_SETUP.md](../AWS_SETUP.md) to:
+- Launch EC2 t2.micro (Free Tier)
+- Install Docker
+- Clone the repo
+- Deploy manually first
 
-All require:
-- Ubuntu 20.04+ with Docker installed
+All requires:
+- Ubuntu 22.04 with Docker installed
 - Repository cloned to `~/shrink`
-- Bootstrap script run: `sudo DOMAIN=... IMAGE_PREFIX=... ./ops/bootstrap-oracle.sh`
+- Initial deployment successful
 
 ### 2. Get SSH access from GitHub Actions
 
-On your server:
+On your EC2 instance:
 
 ```bash
 # Generate a dedicated deploy key
@@ -80,9 +82,9 @@ Go to your repo → **Settings** → **Secrets and variables** → **Actions**.
 | Name | Value |
 |---|---|
 | `DEPLOY_SSH_KEY` | Private key from `~/.ssh/github_deploy` (entire output including `-----BEGIN` and `-----END`) |
-| `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan -H <your-ip>` |
-| `DEPLOY_HOST` | Your server's public IP (e.g., `150.230.45.123`) |
-| `DEPLOY_USER` | SSH user (e.g., `ubuntu` on Ubuntu, `opc` on Oracle Linux) |
+| `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan -H <your-ec2-ip>` |
+| `DEPLOY_HOST` | Your EC2 public IP or Elastic IP |
+| `DEPLOY_USER` | `ubuntu` (default for Ubuntu AMI) |
 
 **Repository variables** (click "Variables" tab → "New repository variable"):
 
@@ -115,12 +117,12 @@ The deploy job will:
 
 If the deploy job fails, check the logs in the Actions tab. Common issues:
 
-| Error | Fix |
+| Issue | Solution |
 |---|---|
-| `Permission denied (publickey)` | Verify `DEPLOY_SSH_KEY` matches the key in `~/.ssh/authorized_keys` |
-| `Host key verification failed` | Regenerate `DEPLOY_KNOWN_HOSTS` with `ssh-keyscan` |
-| `Connection refused` | Check Oracle Cloud Security List allows port 22 from GitHub's IPs |
-| `ops/deploy.sh: not found` | Verify `DEPLOY_PATH` points to your cloned repo |
+| `Permission denied (publickey)` | Verify `DEPLOY_SSH_KEY` matches the key in `~/.ssh/authorized_keys` on EC2 |
+| `Host key verification failed` | Regenerate `DEPLOY_KNOWN_HOSTS` with `ssh-keyscan -H <ec2-ip>` |
+| `Connection refused` | Check AWS Security Group allows port 22 from GitHub's IP ranges |
+| `ops/deploy.sh: not found` | Verify `DEPLOY_PATH` is `/home/ubuntu/shrink` |
 
 ## How the deployment works
 
@@ -240,7 +242,7 @@ Supports Discord, Slack, Telegram, email (via SendGrid API), etc.
 
 ## Troubleshooting
 
-### "No space left on device" on Oracle VM
+### "No space left on device" on EC2
 
 ```bash
 # Clean old Docker images
@@ -251,7 +253,7 @@ df -h
 docker system df
 ```
 
-Oracle Free Tier gives 100 GB boot volume (you can add a free 100 GB block volume if needed).
+EC2 t2.micro free tier comes with 30 GB. If you need more, increase EBS volume size in AWS console.
 
 ### Build times too long
 
@@ -268,11 +270,10 @@ The health check waits 60 seconds. If not ready:
 
 ## Related docs
 
-- [FREE_HOSTING.md](FREE_HOSTING.md) — Compare free hosting platforms
-- [DEPLOYMENT.md](DEPLOYMENT.md) — General deployment guide (Kubernetes, VPS)
-- [ORACLE_SETUP.md](ORACLE_SETUP.md) — Oracle Cloud manual setup steps
+- [../AWS_SETUP.md](../AWS_SETUP.md) — AWS EC2 manual setup (do this first)
+- [DEPLOYMENT.md](DEPLOYMENT.md) — General deployment guide (Kubernetes, Docker Compose)
 - [RUNBOOK.md](RUNBOOK.md) — Incident response, backup/restore
 
 ---
 
-**Next:** Choose a hosting platform in [FREE_HOSTING.md](FREE_HOSTING.md), then return here to enable CI/CD.
+**Next:** Follow [../AWS_SETUP.md](../AWS_SETUP.md) to provision your EC2 instance, then return here to enable CI/CD.
