@@ -8,7 +8,8 @@ All project documentation organized by purpose. Start here to find what you need
 |---|---|---|
 | [REQUIREMENTS](REQUIREMENTS.md) | Product managers, stakeholders | What the system must do, constraints, out of scope |
 | [../README.md](../README.md) | New developers | Quick start, tech stack, project structure |
-| [ORACLE_SETUP](ORACLE_SETUP.md) | DevOps, first deploy | Step-by-step Oracle Cloud Free Tier deployment |
+| [FREE_HOSTING](FREE_HOSTING.md) | First deployment | Compare free hosting options (Oracle, GCP, AWS, etc.) |
+| [ORACLE_SETUP](ORACLE_SETUP.md) | Oracle Cloud users | Detailed Oracle Cloud Free Tier walkthrough |
 
 ## 🏗️ Architecture & Design
 
@@ -40,8 +41,9 @@ All project documentation organized by purpose. Start here to find what you need
 | Document | For | Contents |
 |---|---|---|
 | [DEPLOYMENT](DEPLOYMENT.md) | DevOps, platform engineers | General deployment guide: VPS, Kubernetes, Docker |
+| [FREE_HOSTING](FREE_HOSTING.md) | Anyone deploying | Compare and set up free hosting (Oracle, GCP, AWS, Hetzner) |
 | [CI_CD](CI_CD.md) | DevOps setting up automation | GitHub Actions pipeline, Oracle auto-deployment |
-| [ORACLE_SETUP](ORACLE_SETUP.md) | First-time Oracle deployment | Manual setup: VM, Docker, secrets, domain, SSL |
+| [ORACLE_SETUP](ORACLE_SETUP.md) | Oracle Cloud users | Detailed manual Oracle Cloud walkthrough |
 | [CHANGELOG](CHANGELOG.md) | Maintainers, upgraders | Recent improvements, migration notes |
 
 ## 📋 Document Purpose Summary
@@ -53,10 +55,11 @@ All project documentation organized by purpose. Start here to find what you need
 4. Dive into [LLD](LLD.md) — implementation details
 
 ### For deploying to production
-1. [ORACLE_SETUP](ORACLE_SETUP.md) — manual first deployment
-2. [CI_CD](CI_CD.md) — automate future deployments
-3. [RUNBOOK](RUNBOOK.md) — operations and troubleshooting
-4. [OBSERVABILITY](OBSERVABILITY.md) — set up monitoring
+1. [FREE_HOSTING](FREE_HOSTING.md) — compare free hosting options
+2. [ORACLE_SETUP](ORACLE_SETUP.md) — Oracle Cloud (most powerful free tier)
+3. [CI_CD](CI_CD.md) — automate future deployments
+4. [RUNBOOK](RUNBOOK.md) — operations and troubleshooting
+5. [OBSERVABILITY](OBSERVABILITY.md) — set up monitoring
 
 ### For integrating/using the API
 1. [API](API.md) — endpoint reference
@@ -105,7 +108,7 @@ Keep docs concise. Explain **why**, not **what** (code already shows what).
 
 | Question | Where to look |
 |---|---|
-| "How do I deploy this?" | [ORACLE_SETUP](ORACLE_SETUP.md) → [CI_CD](CI_CD.md) |
+| "How do I deploy this?" | [FREE_HOSTING](FREE_HOSTING.md) → pick a platform → [CI_CD](CI_CD.md) |
 | "How does shortening work?" | [HLD](HLD.md) → [LLD](LLD.md) → `../backend/app/services/shortcode.py` |
 | "What endpoints exist?" | [API](API.md) → `../postman/` |
 | "Database is down, what do I do?" | [RUNBOOK](RUNBOOK.md) → Incident playbooks |

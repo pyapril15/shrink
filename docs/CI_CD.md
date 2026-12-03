@@ -1,6 +1,6 @@
-# CI/CD Pipeline — GitHub Actions to Oracle Cloud
+# CI/CD Pipeline — GitHub Actions to Any VPS
 
-This guide explains the automated CI/CD pipeline that tests, builds, and deploys Shrink to Oracle Cloud Free Tier.
+Automated testing, building, and deployment to your VPS (Oracle Cloud, Google Cloud, AWS, Hetzner, or any Linux server).
 
 ## Pipeline overview
 
@@ -37,19 +37,22 @@ After all tests pass on **main branch only**:
 
 ## Setup: Enable automated deployment
 
-By default, the pipeline **stops after publishing images**. To enable Oracle deployment:
+By default, the pipeline **stops after publishing images**. To enable deployment to your VPS:
 
-### 1. Prepare your Oracle VM
+### 1. Prepare your server
 
-Follow [ORACLE_SETUP.md](ORACLE_SETUP.md) to:
-- Create an Oracle Cloud Always Free ARM VM
-- Install Docker
-- Clone the repo
-- Run `ops/bootstrap-oracle.sh` (sets up .env, cron, firewall)
+Choose a hosting platform from [FREE_HOSTING.md](FREE_HOSTING.md):
+- **Oracle Cloud:** Follow [ORACLE_SETUP.md](ORACLE_SETUP.md)
+- **Google Cloud, AWS, Hetzner, or any VPS:** Follow the setup steps in [FREE_HOSTING.md](FREE_HOSTING.md)
+
+All require:
+- Ubuntu 20.04+ with Docker installed
+- Repository cloned to `~/shrink`
+- Bootstrap script run: `sudo DOMAIN=... IMAGE_PREFIX=... ./ops/bootstrap-oracle.sh`
 
 ### 2. Get SSH access from GitHub Actions
 
-On your Oracle VM:
+On your server:
 
 ```bash
 # Generate a dedicated deploy key
@@ -78,8 +81,8 @@ Go to your repo → **Settings** → **Secrets and variables** → **Actions**.
 |---|---|
 | `DEPLOY_SSH_KEY` | Private key from `~/.ssh/github_deploy` (entire output including `-----BEGIN` and `-----END`) |
 | `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan -H <your-ip>` |
-| `DEPLOY_HOST` | Your Oracle VM public IP (e.g., `150.230.45.123`) |
-| `DEPLOY_USER` | SSH user (usually `ubuntu`) |
+| `DEPLOY_HOST` | Your server's public IP (e.g., `150.230.45.123`) |
+| `DEPLOY_USER` | SSH user (e.g., `ubuntu` on Ubuntu, `opc` on Oracle Linux) |
 
 **Repository variables** (click "Variables" tab → "New repository variable"):
 
@@ -265,10 +268,11 @@ The health check waits 60 seconds. If not ready:
 
 ## Related docs
 
+- [FREE_HOSTING.md](FREE_HOSTING.md) — Compare free hosting platforms
 - [DEPLOYMENT.md](DEPLOYMENT.md) — General deployment guide (Kubernetes, VPS)
 - [ORACLE_SETUP.md](ORACLE_SETUP.md) — Oracle Cloud manual setup steps
 - [RUNBOOK.md](RUNBOOK.md) — Incident response, backup/restore
 
 ---
 
-**Next:** Follow [ORACLE_SETUP.md](ORACLE_SETUP.md) to provision your VM, then return here to enable CI/CD.
+**Next:** Choose a hosting platform in [FREE_HOSTING.md](FREE_HOSTING.md), then return here to enable CI/CD.

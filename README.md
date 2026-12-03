@@ -98,15 +98,16 @@ All documentation lives in the [`docs/`](docs/) folder. See [docs/README.md](doc
 | Document | Purpose |
 |---|---|
 | [Quick Start Guide](docs/README.md) | Complete documentation index organized by role |
-| [Oracle Deployment](docs/ORACLE_SETUP.md) | Deploy to Oracle Cloud Free Tier (step-by-step) |
-| [CI/CD Setup](docs/CI_CD.md) | Automated GitHub Actions → Oracle deployment |
+| [Free Hosting Options](docs/FREE_HOSTING.md) | Compare Oracle, GCP, AWS, and other free VPS options |
+| [Oracle Deployment](docs/ORACLE_SETUP.md) | Detailed Oracle Cloud Free Tier walkthrough |
+| [CI/CD Setup](docs/CI_CD.md) | Automated GitHub Actions → VPS deployment |
 | [API Reference](docs/API.md) | REST endpoints, WebSocket protocol |
 | [Architecture](docs/HLD.md) · [Design](docs/LLD.md) | System design and implementation |
 | [Operations](docs/RUNBOOK.md) | Backup, restore, troubleshooting |
 
 **For new developers:** Start with [docs/README.md](docs/README.md) → [docs/HLD.md](docs/HLD.md) → code.
 
-**For deployment:** [docs/ORACLE_SETUP.md](docs/ORACLE_SETUP.md) → [docs/CI_CD.md](docs/CI_CD.md)
+**For deployment:** [docs/FREE_HOSTING.md](docs/FREE_HOSTING.md) → choose platform → [docs/CI_CD.md](docs/CI_CD.md)
 
 ## Tests
 
@@ -127,8 +128,9 @@ uv run python -m app.cli demote <username>
 
 ## Production deployment
 
-GitHub Actions builds multi-arch Docker images (amd64 + arm64) on every push to main. Deployment to a
-VPS or Kubernetes cluster is fully automated. See [DEPLOYMENT.md](docs/DEPLOYMENT.md).
+GitHub Actions builds multi-arch Docker images (amd64 + arm64) on every push to main. Deploy to any
+Linux VPS — Oracle Cloud, Google Cloud, AWS, Hetzner, or any Ubuntu server. See [FREE_HOSTING](docs/FREE_HOSTING.md)
+for a comparison of free options and [CI_CD](docs/CI_CD.md) for automated deployment setup.
 
 ## Stack
 
