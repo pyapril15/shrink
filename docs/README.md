@@ -7,7 +7,7 @@ Complete documentation for the Shrink URL shortener.
 | Document | Contents |
 |---|---|
 | [../README.md](../README.md) | Project overview, quick start |
-| [../AWS_SETUP.md](../AWS_SETUP.md) | Complete AWS deployment guide (start here) |
+| [../GCP_SETUP.md](../GCP_SETUP.md) | Complete Google Cloud deployment guide (start here) |
 | [REQUIREMENTS](REQUIREMENTS.md) | Functional and non-functional requirements |
 
 ## Architecture & Design
@@ -38,13 +38,13 @@ Complete documentation for the Shrink URL shortener.
 |---|---|
 | [DEPLOYMENT](DEPLOYMENT.md) | Docker Compose, Kubernetes, general deployment |
 | [CI_CD](CI_CD.md) | GitHub Actions pipeline, automated deployment |
-| [../AWS_SETUP.md](../AWS_SETUP.md) | AWS EC2 setup (complete step-by-step) |
+| [../GCP_SETUP.md](../GCP_SETUP.md) | Google Cloud e2-micro setup (complete step-by-step) |
 
 ## Quick Links by Task
 
 | Task | Document |
 |---|---|
-| **Deploy to AWS** | [../AWS_SETUP.md](../AWS_SETUP.md) |
+| **Deploy to Google Cloud** | [../GCP_SETUP.md](../GCP_SETUP.md) |
 | **Set up CI/CD** | [CI_CD.md](CI_CD.md) |
 | **Understand architecture** | [HLD.md](HLD.md) → [LLD.md](LLD.md) |
 | **Use the API** | [API.md](API.md) |
@@ -61,7 +61,7 @@ Complete documentation for the Shrink URL shortener.
 4. [LLD](LLD.md) — implementation details
 
 **For deploying:**
-1. [../AWS_SETUP.md](../AWS_SETUP.md) — AWS deployment
+1. [../GCP_SETUP.md](../GCP_SETUP.md) — Google Cloud deployment
 2. [CI_CD](CI_CD.md) — automate deployments
 3. [RUNBOOK](RUNBOOK.md) — operations
 

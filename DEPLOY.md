@@ -1,62 +1,69 @@
-# Deploy to AWS — Quick Start
+# Deploy to Google Cloud — Quick Start
 
-Your URL shortener is ready to deploy to AWS EC2.
+Your URL shortener is ready to deploy to Google Cloud Free Tier.
 
 ## What You Have
 
 ✅ **Production-ready code** (57 tests passing)  
-✅ **AWS deployment guide** (complete step-by-step)  
-✅ **CI/CD pipeline** (GitHub Actions → AWS auto-deploy)  
+✅ **GCP deployment guide** (complete step-by-step)  
+✅ **CI/CD pipeline** (GitHub Actions → GCP auto-deploy)  
 ✅ **Multi-arch Docker images** (amd64 + arm64)  
 ✅ **Bootstrap script** (one command setup)  
 
 **Repository:** https://github.com/pyapril15/shrink
 
-## AWS Free Tier (12 Months)
+## Google Cloud Free Tier (Always Free)
 
-- **EC2 t2.micro:** 1 vCPU, 1 GB RAM (750 hours/month)
-- **Storage:** 30 GB SSD
-- **Transfer:** 15 GB/month
-- **Cost:** $0 for 12 months, then ~$10/month
+- **e2-micro VM:** 1 vCPU, 1 GB RAM (us-west1/central1/east1)
+- **Storage:** 30 GB standard persistent disk
+- **Transfer:** 1 GB/month egress
+- **Cost:** $0 forever (no expiration, not a trial)
 
 ## Deploy Now (3 Steps)
 
-### 1. Launch AWS EC2 Instance
+### 1. Create VM Instance
 
-1. Sign in: https://console.aws.amazon.com/
-2. **EC2** → **Launch Instance**
-3. Configure:
-   - **AMI:** Ubuntu Server 22.04 LTS
-   - **Type:** t2.micro (free tier)
-   - **Storage:** 20 GB
-   - **Security Group:** Allow ports 22, 80, 443
-   - **Key pair:** Create and download `.pem` file
-4. Click **Launch**
-5. Note the **Public IP**
+1. Go to: https://console.cloud.google.com/compute
+2. **Enable** Compute Engine API (if first time)
+3. Click **Create Instance**
+4. Configure:
+   - **Name:** `shrink-vm`
+   - **Region:** `us-west1` ⚠️ (free tier regions only)
+   - **Machine type:** `e2-micro` (1 GB RAM)
+   - **Boot disk:** Ubuntu 22.04 LTS, 30 GB
+   - **Firewall:** ✅ Allow HTTP, ✅ Allow HTTPS
+5. Click **Create**
+6. Note the **External IP**
 
-**Time:** 5 minutes
+**Time:** 3 minutes
 
-### 2. Run Setup Script
+### 2. SSH and Bootstrap
 
+**Option A: Browser SSH (easiest)**
+- Click the **SSH** button next to your VM
+
+**Option B: gcloud CLI**
 ```bash
-# SSH to your instance
-ssh -i your-key.pem ubuntu@<EC2-PUBLIC-IP>
+gcloud compute ssh shrink-vm --zone=us-west1-b
+```
 
+**Then run:**
+```bash
 # Install Docker
 curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker ubuntu
+sudo usermod -aG docker $USER
 # Log out and back in
 
 # Clone repo
 git clone https://github.com/pyapril15/shrink.git
 cd shrink
 
-# Run bootstrap (replace with your domain or use DuckDNS)
+# Bootstrap (replace with your DuckDNS or domain)
 sudo DOMAIN=yourname.duckdns.org \
      IMAGE_PREFIX=ghcr.io/pyapril15/shrink \
      DUCKDNS_SUBDOMAIN=yourname \
      DUCKDNS_TOKEN=your-token \
-     ./ops/bootstrap-aws.sh
+     ./ops/bootstrap-gcp.sh
 ```
 
 **Time:** 5 minutes
@@ -79,6 +86,15 @@ docker compose -f docker-compose.prod.yml exec backend python -m app.cli promote
 - **Health:** `curl https://yourname.duckdns.org/health`
 - **API Docs:** https://yourname.duckdns.org/docs
 
+## Get Free HTTPS Domain
+
+Use [DuckDNS](https://www.duckdns.org/) for free:
+1. Sign in with GitHub/Google
+2. Create subdomain: `yourname.duckdns.org`
+3. Point it to your GCP external IP
+4. Copy the token
+5. Use it in the bootstrap command above
+
 ## Enable Auto-Deploy (Optional)
 
 After first deploy, enable CI/CD so every push to `main` deploys automatically:
@@ -86,7 +102,7 @@ After first deploy, enable CI/CD so every push to `main` deploys automatically:
 **Follow:** [docs/CI_CD.md](docs/CI_CD.md)
 
 **Quick version:**
-1. Generate SSH key on EC2
+1. Generate SSH key on VM
 2. Add GitHub secrets: `DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_USER`
 3. Set GitHub variable: `DEPLOY_ENABLED=true`
 
@@ -96,7 +112,7 @@ Every push to `main` will test, build, and deploy in ~5 minutes.
 
 | Document | Purpose |
 |---|---|
-| [AWS_SETUP.md](AWS_SETUP.md) | **Complete AWS deployment guide** (start here) |
+| [GCP_SETUP.md](GCP_SETUP.md) | **Complete GCP deployment guide** (start here) |
 | [docs/CI_CD.md](docs/CI_CD.md) | Automate deployments via GitHub Actions |
 | [docs/HLD.md](docs/HLD.md) | Architecture and system design |
 | [docs/API.md](docs/API.md) | API endpoints and schemas |
@@ -124,7 +140,7 @@ docker compose -f docker-compose.prod.yml ps
 
 ## Need Help?
 
-- **Deployment issues:** [AWS_SETUP.md](AWS_SETUP.md) → Troubleshooting section
+- **Deployment issues:** [GCP_SETUP.md](GCP_SETUP.md) → Troubleshooting section
 - **Operations:** [docs/RUNBOOK.md](docs/RUNBOOK.md)
 - **Architecture questions:** [docs/HLD.md](docs/HLD.md)
 
@@ -132,7 +148,7 @@ docker compose -f docker-compose.prod.yml ps
 
 ```
 shrink/
-├── AWS_SETUP.md           # Complete AWS guide (start here)
+├── GCP_SETUP.md           # Complete GCP guide (start here)
 ├── DEPLOY.md              # This file (quick start)
 ├── README.md              # Project overview
 │
@@ -145,7 +161,7 @@ shrink/
 ├── backend/               # FastAPI Python
 ├── frontend/              # React + Vite
 ├── ops/                   # Deploy scripts
-│   ├── bootstrap-aws.sh  # One-time setup
+│   ├── bootstrap-gcp.sh  # One-time setup
 │   ├── deploy.sh         # Deploy/update
 │   ├── backup.sh         # Backup database
 │   └── restore.sh        # Restore database
@@ -190,14 +206,14 @@ shrink/
 
 ## Cost
 
-**Free tier (12 months):** $0  
-**After 12 months:** ~$10/month
+**Always free:** $0/month forever (within free tier limits)
 
-**To reduce costs after free tier:**
-- Migrate to Hetzner (€4/mo for 2 CPU, 4 GB RAM)
-- Optimize to t3.nano ($3.80/mo)
-- Use spot instances
+**Free tier includes:**
+- e2-micro: 730 hours/month (1 VM 24/7)
+- 30 GB disk
+- 1 GB egress/month
+- 5 GB snapshots
 
 ---
 
-**Ready?** Open [AWS_SETUP.md](AWS_SETUP.md) and deploy in 15 minutes.
+**Ready?** Open [GCP_SETUP.md](GCP_SETUP.md) and deploy in 10 minutes.

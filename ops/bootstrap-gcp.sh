@@ -1,29 +1,30 @@
 #!/usr/bin/env bash
-# AWS-specific one-time setup script for Ubuntu on EC2
+# One-time setup for a fresh Ubuntu VM on Google Cloud (e2-micro free tier).
 # Run from inside the cloned repository:
 #
-#   sudo DOMAIN=your-domain.com IMAGE_PREFIX=ghcr.io/youruser/shrink ./ops/bootstrap-aws.sh
+#   sudo DOMAIN=yourname.duckdns.org \
+#        IMAGE_PREFIX=ghcr.io/youruser/shrink \
+#        ./ops/bootstrap-gcp.sh
 #
-# Optional: DUCKDNS_SUBDOMAIN=yourname DUCKDNS_TOKEN=xxx for free DNS
+# Optional: DUCKDNS_SUBDOMAIN=yourname DUCKDNS_TOKEN=xxx (auto-update DuckDNS IP)
 set -euo pipefail
 
 if [ "$(id -u)" -ne 0 ]; then
-  echo "Run with sudo: sudo DOMAIN=... IMAGE_PREFIX=... ./ops/bootstrap-aws.sh" >&2
+  echo "Run with sudo: sudo DOMAIN=... IMAGE_PREFIX=... ./ops/bootstrap-gcp.sh" >&2
   exit 1
 fi
 
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-APP_USER="${SUDO_USER:-ubuntu}"
+APP_USER="${SUDO_USER:-$(logname 2>/dev/null || echo ubuntu)}"
 ENV_FILE="$APP_DIR/.env"
 export DEBIAN_FRONTEND=noninteractive
 
 say() { printf '\n==> %s\n' "$*"; }
 
-# ---------------------------------------------------------------- 1. packages
-say "Installing base packages and automatic security updates"
+# ---------------------------------------------------------------- 1. system packages
+say "Updating packages"
 apt-get update -y
-apt-get install -y ca-certificates curl git openssl cron
-apt-get install -y unattended-upgrades
+apt-get install -y ca-certificates curl git openssl cron unattended-upgrades
 dpkg-reconfigure -f noninteractive unattended-upgrades || true
 
 # ---------------------------------------------------------------- 2. Docker
@@ -34,17 +35,7 @@ fi
 usermod -aG docker "$APP_USER"
 systemctl enable --now docker
 
-# ---------------------------------------------------------------- 3. Firewall (UFW on AWS Ubuntu)
-if command -v ufw >/dev/null 2>&1; then
-  say "Configuring UFW firewall (allow 22, 80, 443)"
-  ufw --force enable
-  ufw allow 22/tcp comment 'SSH'
-  ufw allow 80/tcp comment 'HTTP'
-  ufw allow 443/tcp comment 'HTTPS'
-  ufw reload
-fi
-
-# ---------------------------------------------------------------- 4. DuckDNS (optional free hostname)
+# ---------------------------------------------------------------- 3. DuckDNS optional free hostname
 if [ -n "${DUCKDNS_SUBDOMAIN:-}" ] && [ -n "${DUCKDNS_TOKEN:-}" ]; then
   say "Setting up DuckDNS for ${DUCKDNS_SUBDOMAIN}.duckdns.org"
   umask 077
@@ -62,26 +53,28 @@ SCRIPT
   echo "DuckDNS answered: ${RESULT:-nothing}  (expected: OK)"
 fi
 
-# ---------------------------------------------------------------- 5. .env with generated secrets
+# ---------------------------------------------------------------- 4. .env with generated secrets
 if [ -f "$ENV_FILE" ]; then
-  say ".env already exists: leaving it untouched"
+  say ".env already exists — leaving it untouched"
 else
   : "${DOMAIN:?Set DOMAIN, e.g. DOMAIN=yourname.duckdns.org}"
-  : "${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. IMAGE_PREFIX=ghcr.io/youruser/shrink (lowercase)}"
+  : "${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. IMAGE_PREFIX=ghcr.io/youruser/shrink}"
   say "Creating .env with freshly generated secrets"
   umask 077
-  cat > "$ENV_FILE" <<EOF
+  PG_PASS=$(openssl rand -hex 16)
+  SK=$(openssl rand -hex 32)
+  cat > "$ENV_FILE" <<ENV
 # PostgreSQL
 POSTGRES_USER=shortener
-POSTGRES_PASSWORD=$(openssl rand -hex 16)
+POSTGRES_PASSWORD=${PG_PASS}
 POSTGRES_DB=shortener
-DATABASE_URL=postgresql+psycopg://shortener:\$(POSTGRES_PASSWORD)@db:5432/shortener
+DATABASE_URL=postgresql+psycopg://shortener:${PG_PASS}@db:5432/shortener
 
 # Redis
 REDIS_URL=redis://redis:6379/0
 
 # App security
-SECRET_KEY=$(openssl rand -hex 32)
+SECRET_KEY=${SK}
 
 # Domain
 DOMAIN=${DOMAIN}
@@ -91,7 +84,7 @@ BASE_URL=https://${DOMAIN}
 IMAGE_PREFIX=$(echo "$IMAGE_PREFIX" | tr '[:upper:]' '[:lower:]')
 IMAGE_TAG=latest
 
-# Optional: GitHub OAuth
+# Optional: GitHub OAuth (fill in after registering at github.com/settings/developers)
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
 
@@ -100,12 +93,12 @@ RATE_LIMIT_ENABLED=true
 
 # Trust proxy headers (Caddy sets X-Forwarded-For)
 TRUST_PROXY_HEADERS=true
-EOF
+ENV
   chown "$APP_USER":"$APP_USER" "$ENV_FILE"
 fi
 
-# ---------------------------------------------------------------- 6. daily backup job
-say "Scheduling the daily database backup (03:15 AM)"
+# ---------------------------------------------------------------- 5. daily backup cron
+say "Scheduling daily database backup (03:15 AM)"
 mkdir -p "$APP_DIR/backups"
 chown -R "$APP_USER":"$APP_USER" "$APP_DIR/backups"
 CRON_LINE="15 3 * * * cd $APP_DIR && ./ops/backup.sh >> backups/backup.log 2>&1"
@@ -113,19 +106,14 @@ CRON_LINE="15 3 * * * cd $APP_DIR && ./ops/backup.sh >> backups/backup.log 2>&1"
 
 cat <<DONE
 
-✅ AWS EC2 server is ready.
+Server is ready. Next, as user '$APP_USER' (log out and back in first so the docker group applies):
 
-Next steps (as user '$APP_USER'):
+  cd $APP_DIR
+  docker login ghcr.io -u <your-github-username>   # skip if packages are public
+  ./ops/deploy.sh
+  docker compose -f docker-compose.prod.yml exec backend python -m app.cli promote <username>
 
-  1. Log out and back in (for docker group to apply)
-  2. cd $APP_DIR
-  3. docker login ghcr.io -u <your-github-user>  # only if packages are private
-  4. ./ops/deploy.sh                             # first deployment
-  5. docker compose -f docker-compose.prod.yml exec backend python -m app.cli promote <username>
-
-Your .env is at: $ENV_FILE
-
-Domain: ${DOMAIN}
-Access: https://${DOMAIN} (after deploy)
+Domain:  ${DOMAIN}
+App URL: https://${DOMAIN}
 
 DONE

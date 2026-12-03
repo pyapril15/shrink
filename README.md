@@ -1,8 +1,8 @@
 # Shrink — URL Shortener
 
-Production-ready URL shortener with React + FastAPI + PostgreSQL + Redis. Deployed on AWS.
+Production-ready URL shortener with React + FastAPI + PostgreSQL + Redis. Deployed on Google Cloud.
 
-**Live Demo:** [Your AWS URL here]
+**Live Demo:** [Your GCP URL here]
 
 Features: JWT auth, GitHub OAuth, RBAC, analytics, real-time WebSocket, rate limiting, full observability.
 
@@ -107,7 +107,7 @@ All documentation lives in [`docs/`](docs/).
 | [RUNBOOK](docs/RUNBOOK.md) | Backup, restore, incident response |
 | [CI_CD](docs/CI_CD.md) | GitHub Actions pipeline setup |
 
-**Deploying to AWS?** See [AWS_SETUP.md](AWS_SETUP.md) for the complete step-by-step guide.
+**Deploying to Google Cloud?** See [GCP_SETUP.md](GCP_SETUP.md) for the complete step-by-step guide.
 
 ## Tests
 
@@ -128,8 +128,8 @@ uv run python -m app.cli demote <username>
 
 ## Production deployment
 
-GitHub Actions builds multi-arch Docker images on every push to main and deploys to AWS EC2 automatically.
-See [AWS_SETUP.md](AWS_SETUP.md) for initial setup and [docs/CI_CD.md](docs/CI_CD.md) for CI/CD configuration.
+GitHub Actions builds multi-arch Docker images on every push to main and deploys to Google Cloud automatically.
+See [GCP_SETUP.md](GCP_SETUP.md) for initial setup and [docs/CI_CD.md](docs/CI_CD.md) for CI/CD configuration.
 
 ## Stack
 

@@ -1,6 +1,6 @@
 # Deployment
 
-AWS EC2 setup: [../AWS_SETUP.md](../AWS_SETUP.md). CI/CD configuration: [CI_CD.md](CI_CD.md). This document explains deployment options and architecture.
+Google Cloud e2-micro setup: [../GCP_SETUP.md](../GCP_SETUP.md). CI/CD configuration: [CI_CD.md](CI_CD.md). This document explains deployment options and architecture.
 
 ## Environments
 | | Local dev | Local full stack | Production |
@@ -56,7 +56,7 @@ Local: `.env` files. CI: GitHub Actions secrets. Server: `.env` (chmod 600).
 - `IMAGE_PREFIX` — Your GHCR path (e.g., `ghcr.io/username/shrink`)
 - Optional: `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` for OAuth
 
-Full configuration reference in [LLD](LLD.md#configuration). Setup instructions in [../AWS_SETUP.md](../AWS_SETUP.md) and [CI_CD.md](CI_CD.md).
+Full configuration reference in [LLD](LLD.md#configuration). Setup instructions in [../GCP_SETUP.md](../GCP_SETUP.md) and [CI_CD.md](CI_CD.md).
 
 ## Cloud mapping
 The same architecture on managed services (what you'd say in an interview):
