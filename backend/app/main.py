@@ -10,7 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.api.limits import rate_limit
-from app.api.routers import admin, auth, links, oauth, realtime
+from app.api.routers import admin, assistant, auth, links, oauth, realtime
 from app.core import config, metrics, redis_client
 from app.core.logging import request_id_var, setup_logging
 from app.db.session import get_db
@@ -76,6 +76,7 @@ async def unhandled_error(request: Request, exc: Exception):
 app.include_router(auth.router)
 app.include_router(oauth.router)
 app.include_router(links.router)
+app.include_router(assistant.router)
 app.include_router(admin.router)
 app.include_router(realtime.router)
 

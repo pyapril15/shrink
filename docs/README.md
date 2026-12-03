@@ -1,84 +1,43 @@
 # Documentation
 
-Complete documentation for the Shrink URL shortener.
+Documentation for local development of Shrink with SQLite and Redis.
 
 ## Getting Started
 
 | Document | Contents |
 |---|---|
-| [../README.md](../README.md) | Project overview, quick start |
-| [../GCP_SETUP.md](../GCP_SETUP.md) | Complete Google Cloud deployment guide (start here) |
-| [REQUIREMENTS](REQUIREMENTS.md) | Functional and non-functional requirements |
+| [../README.md](../README.md) | Local development quick start |
+| [LOCAL_SETUP](LOCAL_SETUP.md) | Local SQLite, Redis, Docker, and migrations |
+| [REQUIREMENTS](REQUIREMENTS.md) | Project requirements and constraints |
 
-## Architecture & Design
-
-| Document | Contents |
-|---|---|
-| [HLD](HLD.md) | High-level design: components, flows, scaling |
-| [LLD](LLD.md) | Low-level design: modules, classes, sequences |
-| [DATABASE](DATABASE.md) | Schema, indexes, constraints, migrations |
-
-## API & Integration
+## Architecture & Data
 
 | Document | Contents |
 |---|---|
-| [API](API.md) | REST endpoints, request/response schemas, WebSocket protocol |
+| [HLD](HLD.md) | Local application architecture |
+| [LLD](LLD.md) | Modules, classes, and request flows |
+| [DATABASE](DATABASE.md) | Schema, indexes, constraints, and migrations |
+| [API](API.md) | REST endpoints and WebSocket protocol |
 
-## Security & Operations
-
-| Document | Contents |
-|---|---|
-| [SECURITY](SECURITY.md) | Authentication, authorization, threat model, audit log |
-| [OBSERVABILITY](OBSERVABILITY.md) | Logging, metrics, health checks, alerts |
-| [RUNBOOK](RUNBOOK.md) | Backup, restore, troubleshooting playbooks |
-
-## Deployment
+## Security & Observability
 
 | Document | Contents |
 |---|---|
-| [DEPLOYMENT](DEPLOYMENT.md) | Docker Compose, Kubernetes, general deployment |
-| [CI_CD](CI_CD.md) | GitHub Actions pipeline, automated deployment |
-| [../GCP_SETUP.md](../GCP_SETUP.md) | Google Cloud e2-micro setup (complete step-by-step) |
+| [SECURITY](SECURITY.md) | Authentication, authorization, and local secret handling |
+| [OBSERVABILITY](OBSERVABILITY.md) | Local logs, metrics, and health endpoints |
 
-## Quick Links by Task
+## Quick links
 
 | Task | Document |
 |---|---|
-| **Deploy to Google Cloud** | [../GCP_SETUP.md](../GCP_SETUP.md) |
-| **Set up CI/CD** | [CI_CD.md](CI_CD.md) |
-| **Understand architecture** | [HLD.md](HLD.md) → [LLD.md](LLD.md) |
-| **Use the API** | [API.md](API.md) |
-| **Troubleshoot issues** | [RUNBOOK.md](RUNBOOK.md) |
-| **Configure monitoring** | [OBSERVABILITY.md](OBSERVABILITY.md) |
-| **Review security** | [SECURITY.md](SECURITY.md) |
-
-## Document Purpose
-
-**For learning the system:**
-1. [../README.md](../README.md) — project overview
-2. [REQUIREMENTS](REQUIREMENTS.md) — what it does
-3. [HLD](HLD.md) — how it works
-4. [LLD](LLD.md) — implementation details
-
-**For deploying:**
-1. [../GCP_SETUP.md](../GCP_SETUP.md) — Google Cloud deployment
-2. [CI_CD](CI_CD.md) — automate deployments
-3. [RUNBOOK](RUNBOOK.md) — operations
-
-**For integrating:**
-1. [API](API.md) — endpoints and schemas
-2. [../postman/](../postman/) — ready-to-use requests
-
-**For database work:**
-1. [DATABASE](DATABASE.md) — schema, indexes, migrations
-2. [../backend/migrations/](../backend/migrations/) — Alembic scripts
+| Start the local stack and run migrations | [LOCAL_SETUP](LOCAL_SETUP.md) |
+| Understand architecture | [HLD](HLD.md) → [LLD](LLD.md) |
+| Use the API | [API](API.md) |
+| Inspect the schema | [DATABASE](DATABASE.md) |
 
 ## Contributing
 
-When adding features:
-- Update [REQUIREMENTS](REQUIREMENTS.md) if scope changes
-- Update [API](API.md) for new/changed endpoints
-- Update [HLD](HLD.md) or [LLD](LLD.md) if architecture changes
-- Add Postman requests for new endpoints
-
-Keep docs concise. Explain **why**, not **what** (code shows what).
+- Update [REQUIREMENTS](REQUIREMENTS.md) when product behavior changes.
+- Update [API](API.md) when an endpoint changes.
+- Add or update tests for behavior changes.
+- Keep documentation focused on the local development workflow.

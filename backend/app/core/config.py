@@ -45,6 +45,11 @@ COOKIE_SECURE = BASE_URL.startswith("https://")
 GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "")
 GITHUB_CLIENT_SECRET = os.getenv("GITHUB_CLIENT_SECRET", "")
 
+# -- Gemini assistant (disabled when no API key is configured)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+ASSISTANT_LIMIT = (10, 60)
+
 # -- rate limits: (max requests, window seconds)
 RATE_LIMIT_ENABLED = _bool("RATE_LIMIT_ENABLED", True)
 LOGIN_LIMIT = (10, 300)  # 10 attempts / 5 min / IP

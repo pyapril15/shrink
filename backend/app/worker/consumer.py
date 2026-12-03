@@ -1,4 +1,4 @@
-"""Click worker — consumes the Redis Stream and writes click events to PostgreSQL.
+"""Click worker — consumes the Redis Stream and writes click events to SQLite.
 
 Run with:  python -m app.worker
 

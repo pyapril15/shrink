@@ -90,7 +90,7 @@ sequenceDiagram
   participant V as Visitor
   participant A as API
   participant R as Redis
-  participant D as PostgreSQL
+  participant D as SQLite
   participant W as Worker
   participant B as Open browser tab
   V->>A: GET /4c92
@@ -121,7 +121,7 @@ sequenceDiagram
 sequenceDiagram
   participant S as SPA
   participant A as API
-  participant D as PostgreSQL
+  participant D as SQLite
   S->>A: POST /auth/login {username, password}
   A->>A: rate limit per IP
   A->>D: find user
@@ -172,7 +172,7 @@ See [API: WebSocket protocol](API.md#websocket-protocol). Flow: accept → first
 |---|---|
 | Redis down | Cache = miss, limits counted in-process, clicks written directly, live updates off. Retried after 10 s (circuit breaker) |
 | Worker down | Events wait in the stream (up to 100k); alert `WorkerDown` / `ClickBacklogGrowing` |
-| Database down | `/readyz` 503 (load balancer stops routing), cached redirects keep working, `/livez` stays 200 |
+| Database down | `/readyz` 503, cached redirects keep working, `/livez` stays 200 |
 | Stale cache after delete/disable | Prevented by `cache.forget` in the same request |
 | Duplicate event delivery | Skipped via unique `event_id` |
 | Click for a deleted link | Skipped by the worker |
@@ -180,4 +180,4 @@ See [API: WebSocket protocol](API.md#websocket-protocol). Flow: accept → first
 ## Configuration
 Environment variables only, read in `core/config.py`: `APP_ENV`, `DATABASE_URL`, `READ_DATABASE_URL`, `REDIS_URL`,
 `SECRET_KEY`, `BASE_URL`, `FRONTEND_ORIGIN`, `GITHUB_CLIENT_ID/SECRET`, `RATE_LIMIT_ENABLED`, `TRUST_PROXY_HEADERS`, `LOG_LEVEL`, `LOG_JSON`.
-In production the app refuses to start with a weak `SECRET_KEY`.
+When `APP_ENV=production`, the app refuses to start with a weak `SECRET_KEY`.

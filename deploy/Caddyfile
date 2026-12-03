@@ -1,6 +1,0 @@
-# Caddy terminates HTTPS (automatic Let's Encrypt certificates) and forwards to the
-# nginx gateway. {$DOMAIN} comes from the environment, e.g. short.example.com
-{$DOMAIN} {
-	encode gzip
-	reverse_proxy web:80
-}

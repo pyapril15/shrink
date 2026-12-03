@@ -16,10 +16,10 @@
 | Clickjacking, MIME sniffing | `X-Frame-Options: DENY`, `nosniff` | gateway |
 | Login CSRF in OAuth | Random `state` stored in an httpOnly cookie and compared | `routers/oauth.py` |
 | Token leakage in logs | Token in URL **fragment** after OAuth, first WebSocket message instead of query string | `routers/oauth.py`, `realtime.py` |
-| Eavesdropping | HTTPS everywhere via Caddy; Postgres/Redis not exposed publicly | `docker-compose.prod.yml` |
+| Local data exposure | SQLite stays in a local file/volume; Redis is bound to localhost | `.gitignore`, `docker-compose.yml` |
 | Spoofed client IP | `X-Forwarded-For` overwritten by the gateway, trusted only when `TRUST_PROXY_HEADERS=true` | `nginx.conf.template`, `limits.py` |
 | Container breakout impact | Non-root user in the backend image; slim images | `backend/Dockerfile` |
-| Leaked secrets | `.env` git-ignored; CI uses encrypted secrets; nothing secret in images | `.gitignore`, workflows |
+| Leaked secrets | Local `.env` files are git-ignored; nothing secret in images | `.gitignore` |
 
 ## Authentication and sessions
 - **Password:** register/login return a JWT (60 min). Argon2 hashing.
@@ -41,14 +41,14 @@ Append-only by convention (no update/delete endpoints). For stricter guarantees,
 
 ## Secrets
 - Read only from environment variables (`core/config.py`); production **fails to start** with a missing/weak `SECRET_KEY`.
-- Locations: local `.env` files (git-ignored) → server `.env` (file mode 600) → GitHub Actions encrypted secrets.
-- **Rotation:** changing `SECRET_KEY` invalidates all sessions (users log in again): acceptable and the right response to a leak. Rotate the database password by changing it in Postgres and `.env`, then redeploying. Rotate the deploy SSH key by replacing it on the server and in GitHub.
+- Locations: local `.env` files (git-ignored). Never put secrets in frontend variables or source control.
+- **Rotation:** changing `SECRET_KEY` invalidates all sessions (users log in again). Keep it local and regenerate it if it leaks.
 - Never log secrets; the audit `detail` field stores usernames at most, never passwords or tokens.
-- A hosted secret manager (AWS Secrets Manager, Vault, Doppler) is the next step for teams.
+- Do not store credentials in source control, logs, or frontend configuration.
 
 ## Encryption
-- **In transit:** TLS at Caddy (automatic certificates). Internal traffic stays on the private Docker network.
-- **At rest:** passwords are hashed; the database disk should use provider disk encryption (all major clouds offer it by default); backups should be encrypted before leaving the server (`gpg` or `age`).
+- **In transit:** the development app uses localhost and a private Docker network.
+- **At rest:** passwords are hashed. Protect the local SQLite file and Docker volume with the host's account permissions; the database file is ignored by Git.
 
 ## Data protection and privacy
 Click analytics store coarse labels only (referrer host, device class, browser), **no IP addresses and no cookies** of visitors. The audit log stores IPs of *members and attackers*, so define a retention period (e.g. 90 days) before going public.

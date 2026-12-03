@@ -1,20 +1,17 @@
-# Shrink — URL Shortener
+# Shrink — Local URL Shortener
 
-Production-ready URL shortener with React + FastAPI + PostgreSQL + Redis. Deployed on Google Cloud.
+Local URL shortener built with React, FastAPI, SQLite, and Redis.
 
-**Live Demo:** [Your GCP URL here]
-
-Features: JWT auth, GitHub OAuth, RBAC, analytics, real-time WebSocket, rate limiting, full observability.
+Features: JWT auth, GitHub OAuth, RBAC, analytics, live WebSocket updates, rate limiting, and an optional Gemini assistant.
 
 ```mermaid
 flowchart LR
-  Browser -->|HTTPS| Caddy
-  Caddy --> nginx[nginx + React]
-  nginx -->|/api, /{code}, WebSocket| api[FastAPI x2]
-  api --> pg[(PostgreSQL)]
+  Browser --> frontend[React frontend]
+  frontend -->|API and WebSocket| api[FastAPI]
+  api --> db[(SQLite database file)]
   api --> redis[(Redis)]
   redis -.stream.-> worker[Worker]
-  worker --> pg
+  worker --> db
   worker -.pub/sub.-> api
 ```
 
@@ -30,8 +27,8 @@ flowchart LR
 | **RBAC** | Roles stored in DB; admin promotion CLI-only |
 | **Security** | Rate limits, URL validation (SSRF prevention), audit log, non-root containers |
 | **Observability** | Structured JSON logs, Prometheus metrics, health probes |
-| **Scaling** | Stateless API replicas behind nginx gateway |
 | **Reliability** | Works without Redis; at-least-once event delivery with idempotent inserts |
+| **Gemini assistant** | Optional link and analytics suggestions; actions require your confirmation |
 
 ## Project structure
 
@@ -46,46 +43,56 @@ flowchart LR
 │   │   ├── worker/     Click event consumer
 │   │   └── cli.py      Admin role promotion/demotion
 │   ├── migrations/     Alembic (2 migrations)
-│   └── tests/          57 tests (pytest + TestClient)
-├── frontend/           React + Vite, served by nginx
-├── deploy/             Caddy, Prometheus, Grafana, Kubernetes manifests
-├── ops/                Deployment scripts, backup, restore
-├── docs/               Requirements, HLD, LLD, ER, database, API, security, observability, runbook
+│   └── tests/          62 tests (pytest + TestClient)
+├── frontend/           React + Vite
+├── observability/      Local Prometheus and Grafana configuration
+├── docs/               Local setup, HLD, LLD, database, API, security
 └── postman/            75 requests, 3 environments, WebSocket check script
 ```
 
 ## Quick start (Docker)
 
-```bash
-cp .env.example .env     # Set POSTGRES_PASSWORD and SECRET_KEY
+```powershell
+Copy-Item .env.example .env     # Set SECRET_KEY
+# Set GEMINI_API_KEY in .env to enable the optional assistant.
 docker compose up --build
 ```
 
-Open http://localhost:8080. API docs at http://localhost:8080/docs.
+Open http://localhost:8080. API docs are at http://localhost:8080/docs. The
+SQLite database and Redis run locally in Docker; SQLite data persists in the
+`sqlite-data` Docker volume.
+
+This Compose setup is for local use; it does not create a public website URL.
+Publishing a Docker image to a registry such as Docker Hub only shares the
+image. Public access requires running the app on an internet-accessible host
+and configuring a domain, HTTPS, and production secrets. Deployment and CI/CD
+are intentionally not included in this local project.
 
 ## Local development
 
 Runs the backend and frontend outside Docker for fast iteration:
 
-```bash
-# Terminal 1: PostgreSQL + Redis
-docker compose up -d db redis
+```powershell
+# Set up root .env first (copy .env.example and set SECRET_KEY).
+
+# Terminal 1: local Redis
+docker compose up -d redis
 
 # Terminal 2: Backend
-cd backend
-cp .env.example .env
-# Edit backend/.env: set DATABASE_URL password
+Set-Location backend
+Copy-Item .env.example .env
+# SQLite is the default; data is stored in backend/shrink.db
 uv sync
 uv run --env-file .env alembic upgrade head
 uv run --env-file .env uvicorn app.main:app --reload
 
 # Terminal 3: Worker
-cd backend
+Set-Location backend
 uv run --env-file .env python -m app.worker
 
 # Terminal 4: Frontend
-cd frontend
-npm install
+Set-Location frontend
+npm ci
 npm run dev
 ```
 
@@ -97,17 +104,13 @@ All documentation lives in [`docs/`](docs/).
 
 | Document | Contents |
 |---|---|
-| [HLD](docs/HLD.md) | Architecture, components, scaling |
+| [HLD](docs/HLD.md) | Local architecture and components |
 | [LLD](docs/LLD.md) | Modules, classes, sequence diagrams |
 | [DATABASE](docs/DATABASE.md) | Schema, indexes, migrations |
 | [API](docs/API.md) | REST endpoints, WebSocket protocol |
 | [SECURITY](docs/SECURITY.md) | Auth, RBAC, threat model |
 | [OBSERVABILITY](docs/OBSERVABILITY.md) | Logs, metrics, health checks |
-| [DEPLOYMENT](docs/DEPLOYMENT.md) | CI/CD, Docker Compose, Kubernetes |
-| [RUNBOOK](docs/RUNBOOK.md) | Backup, restore, incident response |
-| [CI_CD](docs/CI_CD.md) | GitHub Actions pipeline setup |
-
-**Deploying to Google Cloud?** See [GCP_SETUP.md](GCP_SETUP.md) for the complete step-by-step guide.
+| [LOCAL_SETUP](docs/LOCAL_SETUP.md) | Local SQLite and Docker setup |
 
 ## Tests
 
@@ -116,7 +119,7 @@ cd backend
 uv run pytest -v
 ```
 
-Coverage: 57 tests covering auth, links, analytics, admin, OAuth, observability, real-time, unit functions.
+Coverage: 62 tests covering auth, links, analytics, assistant safety, admin, OAuth, observability, real-time, unit functions.
 
 ## Admin commands
 
@@ -126,18 +129,12 @@ uv run python -m app.cli promote <username>
 uv run python -m app.cli demote <username>
 ```
 
-## Production deployment
-
-GitHub Actions builds multi-arch Docker images on every push to main and deploys to Google Cloud automatically.
-See [GCP_SETUP.md](GCP_SETUP.md) for initial setup and [docs/CI_CD.md](docs/CI_CD.md) for CI/CD configuration.
-
 ## Stack
 
 - **Backend:** Python 3.12+, FastAPI, SQLAlchemy 2.x, Alembic, Redis, Prometheus client
 - **Frontend:** React 18, Vite
-- **Data:** PostgreSQL 16, Redis 7
-- **Ops:** Docker, Caddy (auto TLS), nginx, Prometheus, Grafana
-- **CI/CD:** GitHub Actions (tests, migrations check, frontend build, publish images, deploy)
+- **Data:** local SQLite, local Redis 7
+- **Local tooling:** Docker Compose, Prometheus, Grafana
 
 ## License
 

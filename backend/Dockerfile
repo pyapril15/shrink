@@ -15,7 +15,7 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY . .
 
 # Never run as root inside a container
-RUN useradd --create-home appuser && chown -R appuser /app
+RUN useradd --create-home appuser && mkdir /data && chown -R appuser /app /data
 USER appuser
 
 EXPOSE 8000

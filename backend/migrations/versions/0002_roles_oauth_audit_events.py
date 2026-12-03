@@ -13,7 +13,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    # batch_alter_table: works on PostgreSQL and (by copying the table) on SQLite
+    # SQLite uses table-copy operations for schema changes.
     with op.batch_alter_table("users") as batch:
         batch.add_column(sa.Column("role", sa.String(10), nullable=False, server_default="user"))
         batch.add_column(sa.Column("github_id", sa.String(20), nullable=True))

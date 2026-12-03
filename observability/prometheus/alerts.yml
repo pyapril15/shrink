@@ -1,4 +1,4 @@
-# Alert rules. Prometheus evaluates them and shows firing alerts at :9090/alerts.
+# Local alert rules. Prometheus evaluates them and shows firing alerts at :9090/alerts.
 # To get notified (email/Slack/PagerDuty) add Alertmanager: see docs/OBSERVABILITY.md.
 groups:
   - name: shrink

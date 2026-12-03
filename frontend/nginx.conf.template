@@ -68,7 +68,7 @@ server {
     }
 
     # Short links: 1-10 letters/digits, nothing else
-    location ~ ^/[A-Za-z0-9]{1,10}$ {
+    location ~ "^/[A-Za-z0-9]{1,10}$" {
         proxy_pass $backend;
     }
 

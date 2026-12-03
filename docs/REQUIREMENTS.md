@@ -24,17 +24,14 @@ Let people turn long URLs into short ones, follow them quickly, and see how thei
 | ID | Requirement | How it is met |
 |---|---|---|
 | N1 | Redirects are fast | Redis cache, work done after the response |
-| N2 | Read-heavy traffic scales | Stateless API replicas behind a gateway |
-| N3 | Survives component failure | Works without Redis; queue survives worker downtime; health checks |
-| N4 | Secure by default | Argon2, short-lived JWT, rate limits, URL validation, RBAC, TLS, non-root containers |
-| N5 | Observable | JSON logs with request ids, Prometheus metrics, alerts |
-| N6 | Recoverable | Daily backups, tested restore |
-| N7 | Maintainable | Layered code, migrations, 57 automated tests, CI, ADRs |
-| N8 | Cheap to run | One small VPS runs everything |
+| N2 | Survives local component failure | Works without Redis; queued events survive worker downtime; health checks |
+| N3 | Secure by default | Argon2, short-lived JWT, rate limits, URL validation, RBAC |
+| N4 | Observable locally | Request-id logs, Prometheus metrics, health endpoints |
+| N5 | Maintainable | Layered code, migrations, automated tests, ADRs |
 
 ## Constraints
-- Python backend managed with **uv**; React frontend; PostgreSQL; Redis.
-- Must run on one small Linux server with Docker.
+- Python backend managed with **uv**; React frontend; SQLite and Redis run locally.
+- Docker Compose provides the local app, worker, SQLite volume, and Redis service.
 - Solo-developer scope: favour simple, explainable designs over fashionable ones.
 
 ## Assumptions
@@ -43,5 +40,4 @@ Let people turn long URLs into short ones, follow them quickly, and see how thei
 - A few seconds of delay before a click appears in analytics is acceptable.
 
 ## Out of scope
-Custom aliases, link expiry, QR codes, teams/workspaces, paid plans, scanning target pages for malware,
-multi-region deployment. See [HLD limitations](HLD.md#known-limitations).
+Custom aliases, link expiry, QR codes, teams/workspaces, paid plans, and scanning target pages for malware.

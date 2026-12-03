@@ -16,15 +16,33 @@ export function useLiveClicks(code, onClick) {
 
     function connect() {
       setStatus("connecting");
-      socket = openLiveSocket(code);
-      // The token is sent as the first message, not in the URL (URLs end up in logs)
+      try {
+        socket = openLiveSocket(code);
+      } catch {
+        setStatus("offline");
+        retryTimer = setTimeout(connect, 5000);
+        return;
+      }
+
       socket.onopen = () => socket.send(JSON.stringify({ token: getToken() }));
       socket.onmessage = (event) => {
-        const message = JSON.parse(event.data);
-        if (message.type === "ready") setStatus("live");
+        let message;
+        try {
+          message = JSON.parse(event.data);
+        } catch {
+          setStatus("offline");
+          socket.close(1011, "Invalid server message");
+          return;
+        }
+
+        if (!message || typeof message !== "object" || typeof message.type !== "string") {
+          setStatus("offline");
+          socket.close(1011, "Invalid server message");
+        } else if (message.type === "ready") setStatus("live");
         else if (message.type === "click") handler.current(message);
         else if (message.type === "error") setStatus("offline");
       };
+      socket.onerror = () => setStatus("offline");
       socket.onclose = (event) => {
         if (closedByUs) return;
         setStatus("offline");

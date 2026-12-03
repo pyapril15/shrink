@@ -7,6 +7,11 @@
 - Errors look like `{"detail": "..."}`; 422 uses a list of field errors; 500 adds a `request_id` to quote in bug reports.
 - Every response has `X-Request-ID`; limited routes add `X-RateLimit-Limit/Remaining`; 429 adds `Retry-After`.
 
+## Gemini assistant
+`POST /api/v1/assistant/chat` requires authentication and is limited to 10 requests per minute per user. The request accepts a message (up to 2,000 characters) and up to eight recent turns. The response includes a natural-language message and up to three optional `create_link` or `delete_link` suggestions. Suggestions are never executed by the API; the user must confirm in the frontend, which then uses the existing link endpoints.
+
+The backend sends the prompt, recent conversation, selected short codes, and aggregate click/link metrics to Google Gemini. It does not add stored destination URLs, credentials, or account names/IDs to this context; URLs typed into the conversation are sent as part of the prompt. The Gemini request uses `store=false`; do not include sensitive information in prompts. A Gemini API key is optional for the rest of the app and is read from `GEMINI_API_KEY`.
+
 ## Contract
 The contract is the Pydantic models in `backend/app/api/schemas.py`, published automatically as OpenAPI at `/openapi.json`.
 The frontend never builds URLs itself: all calls go through `frontend/src/api.js`.
@@ -25,7 +30,7 @@ Path-based (`/api/v1`). Rules: adding optional fields or new endpoints is **not*
 | server → client | `{"type":"error","message":"..."}` | then the socket closes |
 
 Close codes: `4401` not authenticated, `4404` not your link, `1011` server problem. The browser reconnects every 5 s on network drops but not after 4401/4404.
-Scaling note: sockets are per API replica, so events travel through Redis Pub/Sub; any replica can serve any client.
+Live click events travel through Redis Pub/Sub so the connected API process can forward them to its WebSocket clients.
 
 ## Event schema (click events)
 Published on Redis Stream `clicks:stream`; all fields are strings.

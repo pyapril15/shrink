@@ -49,7 +49,7 @@ function Breakdown({ title, rows }) {
 
 const LIVE_LABEL = { live: "Live", connecting: "Connecting...", offline: "Live updates off" };
 
-export default function LinkStats({ code }) {
+export default function LinkStats({ code, onClicks }) {
   const [days, setDays] = useState(30);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -61,7 +61,10 @@ export default function LinkStats({ code }) {
   const liveStatus = useLiveClicks(code, () => {
     setNewClicks((n) => n + 1);
     clearTimeout(debounce.current);
-    debounce.current = setTimeout(() => setRefreshTick((t) => t + 1), 800);
+    debounce.current = setTimeout(() => {
+      setRefreshTick((tick) => tick + 1);
+      onClicks?.();
+    }, 800);
   });
   useEffect(() => () => clearTimeout(debounce.current), []);
 
@@ -74,8 +77,17 @@ export default function LinkStats({ code }) {
     return () => { cancelled = true; };
   }, [code, days, refreshTick]);
 
-  if (error) return <p className="error" role="alert">{error}</p>;
-  if (!data) return <p className="empty-small">Loading stats...</p>;
+  if (error) {
+    return (
+      <div className="stats-error">
+        <p className="notice notice-error" role="alert">{error}</p>
+        <button type="button" className="text-button" onClick={() => setRefreshTick((tick) => tick + 1)}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+  if (!data) return <p className="empty-small" role="status">Loading analytics…</p>;
 
   return (
     <div className="stats">
@@ -84,9 +96,9 @@ export default function LinkStats({ code }) {
           <strong>{data.period_clicks}</strong> clicks in the last {data.period_days} days
           <span className="muted"> · {data.total_clicks} all time</span>
         </p>
-        <span className={`live live-${liveStatus}`} aria-live="polite">
+        <span className={`live live-${liveStatus}`}>
           <span className="dot" aria-hidden="true" /> {LIVE_LABEL[liveStatus]}
-          {newClicks > 0 && ` · +${newClicks} just now`}
+          {newClicks > 0 && <span className="live-clicks">+{newClicks} just now</span>}
         </span>
         <div className="range" role="group" aria-label="Time range">
           {[7, 30, 90].map((n) => (

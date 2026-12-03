@@ -1,17 +1,19 @@
-# Full stack on your machine:
-#     cp .env.example .env      (edit the two secrets)
+# Full local stack using SQLite and Redis:
+#     Copy-Item .env.example .env      (set SECRET_KEY)
 #     docker compose up --build
 # Open http://localhost:8080 (change with WEB_PORT in .env).
 #
 # Day-to-day development: run only the infrastructure here and the code on your machine:
-#     docker compose up -d db redis
+#     docker compose up -d redis
 
 x-backend: &backend
   build: ./backend
   image: shrink-backend:local
+  volumes: &backend-volumes
+    - sqlite-data:/data
   environment: &backend-env
     APP_ENV: development
-    DATABASE_URL: postgresql+psycopg://shortener:${POSTGRES_PASSWORD}@db:5432/shortener
+    DATABASE_URL: sqlite:////data/shrink.db
     REDIS_URL: redis://redis:6379/0
     SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
     BASE_URL: ${BASE_URL:-http://localhost:8080}
@@ -23,22 +25,6 @@ x-backend: &backend
     GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
 
 services:
-  db:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_USER: shortener
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: shortener
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    ports:
-      - "127.0.0.1:5432:5432"   # reachable from your machine only, never the network
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U shortener -d shortener"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
   redis:
     image: redis:7-alpine
     # Cap memory and evict least-recently-used keys: a cache must not grow forever.
@@ -47,27 +33,25 @@ services:
     volumes:
       - redisdata:/data
     ports:
-      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:${REDIS_PORT:-6380}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
 
-  # One-off job: apply database migrations, then exit. Doing it once here (not in every
-  # API replica) avoids replicas racing each other to change the schema.
+  # Apply migrations once before starting the API and worker.
   migrate:
     <<: *backend
     command: ["alembic", "upgrade", "head"]
-    depends_on:
-      db:
-        condition: service_healthy
     restart: "no"
 
   backend:
     <<: *backend
-    deploy:
-      replicas: 2                # two API containers behind the gateway (horizontal scaling)
+    environment:
+      <<: *backend-env
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -98,5 +82,5 @@ services:
       - "${WEB_PORT:-8080}:80"
 
 volumes:
-  pgdata:
+  sqlite-data:
   redisdata:

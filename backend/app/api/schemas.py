@@ -1,7 +1,8 @@
 """Request/response shapes. Validation happens here before any business logic runs."""
 from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, Field, HttpUrl, field_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 from app.services.validators import validate_target_url
 
@@ -63,6 +64,52 @@ class AnalyticsResponse(BaseModel):
     referrers: list[LabelCount]
     devices: list[LabelCount]
     browsers: list[LabelCount]
+
+
+class AssistantTurn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("content")
+    @classmethod
+    def content_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Message cannot be blank")
+        return value
+
+
+class AssistantChatRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message: str = Field(min_length=1, max_length=2000)
+    history: list[AssistantTurn] = Field(default_factory=list, max_length=8)
+
+    @field_validator("message")
+    @classmethod
+    def message_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Message cannot be blank")
+        return value
+
+
+class AssistantAction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["create_link", "delete_link"]
+    reason: str = Field(min_length=1, max_length=400)
+    url: str | None = None
+    short_code: str | None = None
+
+
+class AssistantChatResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message: str = Field(min_length=1, max_length=2000)
+    actions: list[AssistantAction] = Field(default_factory=list, max_length=3)
 
 
 class AdminUserResponse(BaseModel):
