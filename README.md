@@ -4,6 +4,12 @@ Local URL shortener built with React, FastAPI, SQLite, and optional Upstash Redi
 
 Features: JWT auth, GitHub OAuth, RBAC, analytics, live WebSocket updates, rate limiting, and an optional Gemini assistant.
 
+## Screenshots
+
+| Sign in | Link workspace |
+|---|---|
+| ![Shrink sign-in page](frontend/public/site_image/login.png) | ![Shrink link workspace](frontend/public/site_image/empty_home_page.png) |
+
 ```mermaid
 flowchart LR
   Browser --> frontend[React frontend]
