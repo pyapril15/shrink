@@ -75,9 +75,11 @@ Create another GitHub service named `Worker` from the same repository:
 2. Set **Start Command** to `python -m app.worker`.
 3. Do not generate a public domain or configure a health check.
 4. Set `APP_ENV=production` and reference the backend service's values for
-   `DATABASE_URL`, `PRODUCTION_SECRET_KEY`, `UPSTASH_REDIS_REST_URL`, and
-   `UPSTASH_REDIS_REST_TOKEN` (Railway variable references such as
-   `${{Backend.DATABASE_URL}}` avoid maintaining duplicate secrets).
+   `DATABASE_URL`, `PRODUCTION_SECRET_KEY`, `BASE_URL`,
+   `UPSTASH_REDIS_REST_URL`, and `UPSTASH_REDIS_REST_TOKEN` (Railway variable
+   references such as `${{Backend.DATABASE_URL}}` avoid maintaining duplicate
+   values). The worker needs `BASE_URL` because production configuration
+   validates it even though the worker does not serve HTTP.
 
 Start with one worker replica. Keep the worker and backend on the same database
 and Upstash instance. The worker polls Upstash REST because the REST API does
