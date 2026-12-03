@@ -337,6 +337,6 @@ docker compose -f docker-compose.prod.yml exec redis redis-cli INFO memory
 ## Need help?
 - Logs: `docker compose -f docker-compose.prod.yml logs -f`
 - Health: `curl http://localhost/readyz`
-- Docs: `docs/RUNBOOK.md`, `docs/DEPLOYMENT.md`
+- Docs: [RUNBOOK](RUNBOOK.md), [DEPLOYMENT](DEPLOYMENT.md)
 
 Enjoy your free, production-grade URL shortener! 🎉

@@ -1,6 +1,6 @@
 # Deployment
 
-Step-by-step commands are in [STEPS.md](../STEPS.md) (Part D). This document explains the *why* and the options.
+Step-by-step Oracle Cloud setup: [ORACLE_SETUP.md](ORACLE_SETUP.md). CI/CD configuration: [CI_CD.md](CI_CD.md). This document explains the *why* and the options.
 
 ## Environments
 | | Local dev | Local full stack | Production |
@@ -47,7 +47,16 @@ flowchart LR
 - **Trade-off:** `cairn.duckdns.org/4c92` is a longer short link than `cairn.to/4c92`. For a portfolio that's fine; buy a short domain when it becomes a real product.
 
 ## Secrets and configuration
-Local: `.env` files. CI: GitHub Actions secrets. Server: `.env` (chmod 600). Required secrets and variables are listed in STEPS.md Step 22; the full list of settings is in [LLD](LLD.md#configuration).
+Local: `.env` files. CI: GitHub Actions secrets. Server: `.env` (chmod 600). 
+
+**Required production secrets:**
+- `POSTGRES_PASSWORD` — Generate with `openssl rand -hex 16`
+- `SECRET_KEY` — Generate with `openssl rand -hex 32`
+- `DOMAIN` — Your domain or DuckDNS hostname
+- `IMAGE_PREFIX` — Your GHCR path (e.g., `ghcr.io/username/shrink`)
+- Optional: `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` for OAuth
+
+Full configuration reference in [LLD](LLD.md#configuration). Setup instructions in [ORACLE_SETUP.md](ORACLE_SETUP.md) and [CI_CD.md](CI_CD.md).
 
 ## Cloud mapping
 The same architecture on managed services (what you'd say in an interview):

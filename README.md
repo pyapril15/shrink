@@ -91,16 +91,22 @@ Open http://localhost:5173. Backend at http://localhost:8000/docs.
 
 ## Documentation
 
-- [REQUIREMENTS](docs/REQUIREMENTS.md) — what it must do, constraints, out of scope
-- [HLD](docs/HLD.md) — architecture, flows, scaling
-- [LLD](docs/LLD.md) — modules, class/sequence diagrams
-- [ER](docs/ER.md) · [DATABASE](docs/DATABASE.md) — data model, indexing, sharding
-- [API](docs/API.md) — REST contract, WebSocket protocol
-- [SECURITY](docs/SECURITY.md) — threats, defences, RBAC
-- [OBSERVABILITY](docs/OBSERVABILITY.md) — logs, metrics, health checks, alerts
-- [DEPLOYMENT](docs/DEPLOYMENT.md) — CI/CD, VPS, Kubernetes
-- [RUNBOOK](docs/RUNBOOK.md) — backup, restore, incident playbooks
-- [DECISIONS](docs/DECISIONS.md) — why each major choice was made
+All documentation lives in the [`docs/`](docs/) folder. See [docs/README.md](docs/README.md) for a complete index.
+
+**Quick links:**
+
+| Document | Purpose |
+|---|---|
+| [Quick Start Guide](docs/README.md) | Complete documentation index organized by role |
+| [Oracle Deployment](docs/ORACLE_SETUP.md) | Deploy to Oracle Cloud Free Tier (step-by-step) |
+| [CI/CD Setup](docs/CI_CD.md) | Automated GitHub Actions → Oracle deployment |
+| [API Reference](docs/API.md) | REST endpoints, WebSocket protocol |
+| [Architecture](docs/HLD.md) · [Design](docs/LLD.md) | System design and implementation |
+| [Operations](docs/RUNBOOK.md) | Backup, restore, troubleshooting |
+
+**For new developers:** Start with [docs/README.md](docs/README.md) → [docs/HLD.md](docs/HLD.md) → code.
+
+**For deployment:** [docs/ORACLE_SETUP.md](docs/ORACLE_SETUP.md) → [docs/CI_CD.md](docs/CI_CD.md)
 
 ## Tests
 
